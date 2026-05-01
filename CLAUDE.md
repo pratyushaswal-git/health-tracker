@@ -140,11 +140,38 @@ A personal health & fitness tracking PWA. Single user (just me). Replaces a Noti
 
 ## Session log
 
-### Session 1 — [date when complete]
-- [x] Project bootstrap, Supabase setup, Auth, deployed to Vercel
+### Session 1 — 2026-05-01
+- [x] Next.js 16 (App Router) + TypeScript + Tailwind v4 scaffold
+- [x] Installed @supabase/supabase-js, @supabase/ssr, lucide-react, recharts
+- [x] Supabase project `health-tracker-app` created; URL + publishable key in `.env.local`
+- [x] SQL migration `0001_initial_schema.sql` applied: 8 tables + `daily_summaries` view + RLS policies + auto profile-creation trigger on signup
+- [x] Auth (email/password) via `@supabase/ssr`: browser client, server client, `proxy.ts` for session refresh + route protection
+- [x] Login + signup pages with server actions
+- [x] Protected `/dashboard` skeleton (6-card grid with dark theme — #0a0a0a / #c8ff00 / #f0f0f0)
+- [x] Verified end-to-end locally: signup → profile row auto-created → dashboard greets by name
+- [x] git init + initial commit + pushed to https://github.com/pratyushaswal-git/health-tracker (private)
+- [~] **Vercel deploy partially blocked** — build succeeds but live URLs return 404. Suspected Next.js 16.2.4 + `proxy.ts` not yet supported by Vercel's runtime. **Deferred** until features stabilise. Workaround on next attempt: pin Next.js to v15 if 16 still fails.
 
-### Session 2 — TBD
-- [ ] Home dashboard, water tracker, meal logging
+### Session 2 — 2026-05-01 (paused, resuming next session)
+- [x] Water tracker — `/dashboard/water` with 16-tap glass grid, optimistic updates, single-tap precision (tap glass #N to set count = N)
+- [x] Server-side IST date helper (`lib/date.ts`) so day boundaries match user's wall clock
+- [x] Dashboard cards wired to real data (water, calories, workout, sleep, weight) and made into Links to per-tracker pages
+- [x] Foods seed migration `0002_seed_foods.sql` applied to Supabase — 15 rows
+- [x] Meal logging — `/dashboard/meals` with totals, macro bars, add-meal form (food dropdown + servings + meal_type), delete
+- [x] Project README written with click-by-click setup, structure, troubleshooting
+- [ ] USDA FoodData Central integration (deferred — using seeded list for now)
+- [ ] Workout / sleep / weight / measurements logging UIs (dashboard cards link to placeholders that 404 right now)
+
+### Session 3 — TBD (resume here)
+- [ ] Workout logging — `/dashboard/workout`: type select, duration, notes, today list
+- [ ] Sleep logging — `/dashboard/sleep`: hours + quality
+- [ ] Weight logging — `/dashboard/weight`: kg input, line chart of trend (Recharts)
+- [ ] Measurements — `/dashboard/measurements`: waist/chest/arms
+- [ ] Re-attempt Vercel deploy (likely pin `next@15` and rename `proxy.ts` → `middleware.ts`)
+- [ ] Analytics page (weekly summaries, weight + calorie trends)
+- [ ] PWA manifest + service worker for "Add to Home Screen"
+- [ ] USDA FoodData Central food search
 
 ### Session 3 — TBD
 - [ ] Analytics, PWA polish, food library seeding
+- [ ] Re-attempt Vercel deploy (or migrate to Next.js 15 if needed)

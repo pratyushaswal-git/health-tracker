@@ -1,0 +1,66 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { createClient } from '@/lib/supabase/server'
+import { todayIST } from '@/lib/date'
+
+export async function addMeal(formData: FormData) {
+  const foodId = String(formData.get('food_id') ?? '')
+  const mealType = String(formData.get('meal_type') ?? 'snack')
+  const servingMultiplier = Number(formData.get('serving_multiplier') ?? 1)
+
+  if (!foodId) throw new Error('Pick a food')
+  if (!Number.isFinite(servingMultiplier) || servingMultiplier <= 0) {
+    throw new Error('Servings must be > 0')
+  }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  // Fetch food to denormalize macros at insert time (CLAUDE.md spec).
+  const { data: food, error: foodErr } = await supabase
+    .from('foods')
+    .select('calories, protein_g, carbs_g, fat_g, fiber_g')
+    .eq('id', foodId)
+    .single()
+  if (foodErr || !food) throw new Error('Food not found')
+
+  const { error } = await supabase.from('meals').insert({
+    user_id: user.id,
+    food_id: foodId,
+    date: todayIST(),
+    meal_type: mealType,
+    serving_multiplier: servingMultiplier,
+    calories:  Number(food.calories)  * servingMultiplier,
+    protein_g: Number(food.protein_g) * servingMultiplier,
+    carbs_g:   Number(food.carbs_g)   * servingMultiplier,
+    fat_g:     Number(food.fat_g)     * servingMultiplier,
+    fiber_g:   Number(food.fiber_g)   * servingMultiplier,
+  })
+
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/dashboard/meals')
+  revalidatePath('/dashboard')
+}
+
+export async function deleteMeal(formData: FormData) {
+  const id = String(formData.get('id') ?? '')
+  if (!id) return
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const { error } = await supabase
+    .from('meals')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', user.id) // belt and braces (RLS already enforces)
+
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/dashboard/meals')
+  revalidatePath('/dashboard')
+}
