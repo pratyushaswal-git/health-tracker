@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
 import { TrackerHeader } from '../_components/tracker-header'
+import { DeleteConfirm } from '../_components/delete-confirm'
 import { deleteWeight } from './actions'
 import { WeightForm } from './weight-form'
 import { WeightChart } from './weight-chart'
@@ -135,16 +135,12 @@ export default async function WeightPage({
                         </span>
                       )}
                       <span className="font-mono text-sm">{Number(h.weight_kg).toFixed(1)} kg</span>
-                      <form action={deleteWeight}>
-                        <input type="hidden" name="date" value={h.date} />
-                        <button
-                          type="submit"
-                          aria-label="Delete"
-                          className="text-fg-muted hover:text-red-400 transition-colors p-1"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </form>
+                      <DeleteConfirm
+                        title="Delete weight entry?"
+                        description={`Remove the ${Number(h.weight_kg).toFixed(1)} kg log from ${h.date}.`}
+                        onConfirm={deleteWeight.bind(null, h.date)}
+                        triggerClassName="text-fg-muted hover:text-red-400 transition-colors p-1"
+                      />
                     </div>
                   </li>
                 )

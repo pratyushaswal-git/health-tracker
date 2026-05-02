@@ -1,10 +1,11 @@
 'use client'
 
-import { useActionState, useEffect, useState, useTransition } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { Ruler, Trash2 } from 'lucide-react'
 import { logMeasurements, deleteMeasurements } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
+import { DeleteConfirm } from '../_components/delete-confirm'
 
 export type MeasurementEntry = {
   date: string
@@ -21,8 +22,6 @@ export function MeasurementsForm({
   today: string
 }) {
   const [state, formAction, isPending] = useActionState(logMeasurements, initialFormState)
-  const [isDeleting, startDelete] = useTransition()
-  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   // Form state — controlled inputs so we can repopulate when the date changes.
   const [date, setDate] = useState(today)
@@ -48,19 +47,12 @@ export function MeasurementsForm({
     setArms(existing?.arms_cm  != null ? String(existing.arms_cm)  : '')
   }, [state.key]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function onDelete() {
-    if (!existing) return
-    if (!window.confirm(`Delete measurements for ${date}? This can't be undone.`)) return
-    setDeleteError(null)
-    startDelete(async () => {
-      const res = await deleteMeasurements(date)
-      if (!res.ok) {
-        setDeleteError(res.error ?? 'Delete failed')
-      } else {
-        // Jump back to today so the form resets cleanly.
-        setDate(today)
-      }
-    })
+  async function handleDelete() {
+    const res = await deleteMeasurements(date)
+    // On success, jump back to today so the form resets cleanly. The dialog
+    // closes itself when the result is ok.
+    if (res.ok) setDate(today)
+    return res
   }
 
   const isToday = date === today
@@ -146,20 +138,19 @@ export function MeasurementsForm({
       </form>
 
       {existing && (
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={onDelete}
-            disabled={isDeleting}
-            className="w-full bg-bg border border-red-500/40 text-red-400 hover:bg-red-500/10 hover:border-red-500 rounded-md py-2.5 font-medium transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60"
-          >
-            <Trash2 size={16} />
-            {isDeleting ? 'Deleting…' : `Delete entry for ${date}`}
-          </button>
-          {deleteError && (
-            <p className="text-xs text-red-400 text-center">{deleteError}</p>
-          )}
-        </div>
+        <DeleteConfirm
+          title="Delete measurements?"
+          description={`This will remove the measurements for ${date}. This can't be undone.`}
+          onConfirm={handleDelete}
+          iconOnly={false}
+          triggerLabel={
+            <>
+              <Trash2 size={16} />
+              <span>Delete entry for {date}</span>
+            </>
+          }
+          triggerClassName="w-full bg-bg border border-red-500/40 text-red-400 hover:bg-red-500/10 hover:border-red-500 rounded-md py-2.5 font-medium transition-colors flex items-center justify-center gap-1.5"
+        />
       )}
     </>
   )

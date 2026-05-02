@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation'
-import { Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
 import { TrackerHeader } from '../_components/tracker-header'
+import { DeleteConfirm } from '../_components/delete-confirm'
 import { MeditationTimer } from './meditation-timer'
 import { ManualLogForm } from './manual-log-form'
 import { deleteMeditation } from './actions'
@@ -78,16 +78,11 @@ export default async function MeditationPage() {
                       </p>
                       <p className="text-xs text-fg-muted capitalize">{s.source}</p>
                     </div>
-                    <form action={deleteMeditation}>
-                      <input type="hidden" name="id" value={s.id} />
-                      <button
-                        type="submit"
-                        aria-label="Delete session"
-                        className="text-fg-muted hover:text-red-400 transition-colors p-2"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </form>
+                    <DeleteConfirm
+                      title="Delete meditation session?"
+                      description={`Remove the ${s.minutes}-minute session logged at ${time}.`}
+                      onConfirm={deleteMeditation.bind(null, s.id)}
+                    />
                   </li>
                 )
               })}

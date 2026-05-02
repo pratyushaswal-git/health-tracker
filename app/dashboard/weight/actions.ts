@@ -35,13 +35,12 @@ export async function logWeight(_prev: FormState, formData: FormData): Promise<F
   }
 }
 
-export async function deleteWeight(formData: FormData) {
-  const date = String(formData.get('date') ?? '')
-  if (!date) return
+export async function deleteWeight(date: string): Promise<{ ok: boolean; error?: string }> {
+  if (!date) return { ok: false, error: 'Missing date' }
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Not authenticated')
+  if (!user) return { ok: false, error: 'Not authenticated' }
 
   const { error } = await supabase
     .from('weight_logs')
@@ -49,8 +48,9 @@ export async function deleteWeight(formData: FormData) {
     .eq('user_id', user.id)
     .eq('date', date)
 
-  if (error) throw new Error(error.message)
+  if (error) return { ok: false, error: error.message }
 
   revalidatePath('/dashboard/weight')
   revalidatePath('/dashboard')
+  return { ok: true }
 }

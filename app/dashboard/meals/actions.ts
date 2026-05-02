@@ -50,13 +50,12 @@ export async function addMeal(_prev: FormState, formData: FormData): Promise<For
   }
 }
 
-export async function deleteMeal(formData: FormData) {
-  const id = String(formData.get('id') ?? '')
-  if (!id) return
+export async function deleteMeal(id: string): Promise<{ ok: boolean; error?: string }> {
+  if (!id) return { ok: false, error: 'Missing id' }
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Not authenticated')
+  if (!user) return { ok: false, error: 'Not authenticated' }
 
   const { error } = await supabase
     .from('meals')
@@ -64,8 +63,9 @@ export async function deleteMeal(formData: FormData) {
     .eq('id', id)
     .eq('user_id', user.id)
 
-  if (error) throw new Error(error.message)
+  if (error) return { ok: false, error: error.message }
 
   revalidatePath('/dashboard/meals')
   revalidatePath('/dashboard')
+  return { ok: true }
 }
