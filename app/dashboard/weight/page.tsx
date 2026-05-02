@@ -81,7 +81,9 @@ export default async function WeightPage({
 
         <WeightChart data={points} goal={goal} />
 
+        {/* key={editDate} forces remount so defaultValue refreshes on date change */}
         <WeightForm
+          key={editDate}
           date={editDate}
           defaultValue={edit_log?.weight_kg != null ? Number(edit_log.weight_kg) : null}
           isToday={isToday}
