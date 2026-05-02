@@ -1,71 +1,45 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
 import { TrackerHeader } from '../_components/tracker-header'
-import { MeasurementsForm } from './measurements-form'
+import { MeasurementsForm, type MeasurementEntry } from './measurements-form'
 
-type SearchParams = Promise<{ date?: string }>
-
-export default async function MeasurementsPage({
-  searchParams,
-}: {
-  searchParams: SearchParams
-}) {
+export default async function MeasurementsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { date: dateParam } = await searchParams
-  const today = todayIST()
-  const editDate = dateParam || today
-  const isToday = editDate === today
+  const { data: history } = await supabase
+    .from('measurements')
+    .select('date, waist_cm, chest_cm, arms_cm')
+    .eq('user_id', user.id)
+    .order('date', { ascending: false })
+    .limit(60)
 
-  const [{ data: edit_log }, { data: history }] = await Promise.all([
-    supabase
-      .from('measurements')
-      .select('waist_cm, chest_cm, arms_cm')
-      .eq('user_id', user.id)
-      .eq('date', editDate)
-      .maybeSingle(),
-    supabase
-      .from('measurements')
-      .select('date, waist_cm, chest_cm, arms_cm')
-      .eq('user_id', user.id)
-      .order('date', { ascending: false })
-      .limit(20),
-  ])
+  const entries: MeasurementEntry[] = (history ?? []).map((h) => ({
+    date: h.date,
+    waist_cm: h.waist_cm != null ? Number(h.waist_cm) : null,
+    chest_cm: h.chest_cm != null ? Number(h.chest_cm) : null,
+    arms_cm:  h.arms_cm  != null ? Number(h.arms_cm)  : null,
+  }))
+
+  const today = todayIST()
 
   return (
     <main className="min-h-screen bg-bg text-fg">
       <div className="max-w-2xl mx-auto px-6 py-8 space-y-8">
         <TrackerHeader
           title="Body"
-          subtitle={<>All in cm. Skip any you didn't measure.</>}
+          subtitle={
+            <>All in cm. Pick a date in the form to log or update that day's entry.</>
+          }
         />
 
-        <MeasurementsForm
-          date={editDate}
-          isToday={isToday}
-          defaults={{
-            waist_cm: edit_log?.waist_cm != null ? Number(edit_log.waist_cm) : null,
-            chest_cm: edit_log?.chest_cm != null ? Number(edit_log.chest_cm) : null,
-            arms_cm:  edit_log?.arms_cm  != null ? Number(edit_log.arms_cm)  : null,
-          }}
-        />
-
-        {!isToday && (
-          <Link
-            href="/dashboard/measurements"
-            className="block text-center text-xs text-accent hover:underline"
-          >
-            ← Back to today
-          </Link>
-        )}
+        <MeasurementsForm history={entries} today={today} />
 
         <section className="space-y-2">
-          <h2 className="text-xs uppercase tracking-widest text-fg-muted">History · tap to edit</h2>
-          {(history ?? []).length === 0 ? (
+          <h2 className="text-xs uppercase tracking-widest text-fg-muted">History</h2>
+          {entries.length === 0 ? (
             <p className="text-sm text-fg-muted py-4 text-center">No measurements yet.</p>
           ) : (
             <div className="bg-surface border border-border rounded-xl overflow-hidden">
@@ -76,32 +50,23 @@ export default async function MeasurementsPage({
                 <span className="text-right">Arms</span>
               </div>
               <ul>
-                {history!.map((h) => {
-                  const isEditing = h.date === editDate
-                  return (
-                    <li key={h.date} className="border-b border-border last:border-0">
-                      <Link
-                        href={`/dashboard/measurements?date=${h.date}`}
-                        className={`grid grid-cols-4 px-3 py-3 hover:bg-bg active:bg-bg transition-colors ${
-                          isEditing ? 'bg-bg' : ''
-                        }`}
-                      >
-                        <span className={`text-sm ${isEditing ? 'text-accent font-medium' : ''}`}>
-                          {h.date}
-                        </span>
-                        <span className="text-right font-mono text-sm">
-                          {h.waist_cm != null ? Number(h.waist_cm).toFixed(1) : '—'}
-                        </span>
-                        <span className="text-right font-mono text-sm">
-                          {h.chest_cm != null ? Number(h.chest_cm).toFixed(1) : '—'}
-                        </span>
-                        <span className="text-right font-mono text-sm">
-                          {h.arms_cm != null ? Number(h.arms_cm).toFixed(1) : '—'}
-                        </span>
-                      </Link>
-                    </li>
-                  )
-                })}
+                {entries.map((h) => (
+                  <li
+                    key={h.date}
+                    className="grid grid-cols-4 px-3 py-3 border-b border-border last:border-0"
+                  >
+                    <span className="text-sm">{h.date}</span>
+                    <span className="text-right font-mono text-sm">
+                      {h.waist_cm != null ? h.waist_cm.toFixed(1) : '—'}
+                    </span>
+                    <span className="text-right font-mono text-sm">
+                      {h.chest_cm != null ? h.chest_cm.toFixed(1) : '—'}
+                    </span>
+                    <span className="text-right font-mono text-sm">
+                      {h.arms_cm != null ? h.arms_cm.toFixed(1) : '—'}
+                    </span>
+                  </li>
+                ))}
               </ul>
             </div>
           )}
