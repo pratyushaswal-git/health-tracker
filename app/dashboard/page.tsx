@@ -96,6 +96,17 @@ export default async function DashboardPage() {
   const calorieTotal = meals?.reduce((sum, m) => sum + Number(m.calories ?? 0), 0) ?? 0
   const calorieTarget = profile?.daily_calorie_target ?? 2290
 
+  // "Complete" criteria — drives the filled-icon "logged today" indicator.
+  // Water is goal-based; the rest just check that *something* was logged today.
+  const waterComplete = waterCount >= waterTarget
+  const caloriesComplete = (meals?.length ?? 0) > 0
+  const workoutComplete = (workouts?.length ?? 0) > 0
+  const sleepComplete = sleep?.hours != null && Number(sleep.hours) > 0
+  const weightComplete = weight?.date === today
+  const bodyComplete = measurement?.date === today
+  const energyComplete = energy?.level != null
+  const meditationComplete = meditationTotal > 0
+
   type Card = {
     label: string
     icon: typeof Droplet
@@ -103,6 +114,7 @@ export default async function DashboardPage() {
     unit: string
     href?: string
     progress?: number
+    complete?: boolean
   }
   const cards: Card[] = [
     {
@@ -112,6 +124,7 @@ export default async function DashboardPage() {
       unit: `/ ${waterTarget} glasses`,
       href: '/dashboard/water',
       progress: Math.min(100, (waterCount / waterTarget) * 100),
+      complete: waterComplete,
     },
     {
       label: 'Calories',
@@ -120,6 +133,7 @@ export default async function DashboardPage() {
       unit: `/ ${calorieTarget} kcal`,
       href: '/dashboard/meals',
       progress: Math.min(100, (calorieTotal / calorieTarget) * 100),
+      complete: caloriesComplete,
     },
     {
       label: 'Workout',
@@ -127,6 +141,7 @@ export default async function DashboardPage() {
       value: workout ? String(workout.duration_mins ?? 0) : '—',
       unit: workout?.type ?? 'not logged',
       href: '/dashboard/workout',
+      complete: workoutComplete,
     },
     {
       label: 'Sleep',
@@ -134,20 +149,27 @@ export default async function DashboardPage() {
       value: sleep?.hours ? String(sleep.hours) : '—',
       unit: 'hours',
       href: '/dashboard/sleep',
+      complete: sleepComplete,
     },
     {
       label: 'Weight',
       icon: Scale,
       value: weight?.weight_kg ? String(weight.weight_kg) : '—',
-      unit: 'kg',
+      unit: weightComplete ? 'kg today' : 'kg',
       href: '/dashboard/weight',
+      complete: weightComplete,
     },
     {
       label: 'Body',
       icon: Ruler,
       value: measurement?.waist_cm != null ? Number(measurement.waist_cm).toFixed(1) : '—',
-      unit: measurement?.waist_cm != null ? 'cm waist' : 'measurements',
+      unit: bodyComplete
+        ? 'cm waist (today)'
+        : measurement?.waist_cm != null
+          ? 'cm waist'
+          : 'measurements',
       href: '/dashboard/measurements',
+      complete: bodyComplete,
     },
     {
       label: 'Energy',
@@ -157,6 +179,7 @@ export default async function DashboardPage() {
         : '—',
       unit: energy?.level ? 'today' : 'not logged',
       href: '/dashboard/energy',
+      complete: energyComplete,
     },
     {
       label: 'Meditation',
@@ -164,6 +187,7 @@ export default async function DashboardPage() {
       value: meditationTotal > 0 ? String(meditationTotal) : '—',
       unit: meditationTotal > 0 ? 'mins today' : 'not logged',
       href: '/dashboard/meditation',
+      complete: meditationComplete,
     },
   ]
 
@@ -176,12 +200,25 @@ export default async function DashboardPage() {
         </header>
 
         <section className="grid grid-cols-2 gap-3">
-          {cards.map(({ icon: Icon, label, value, unit, href, progress }) => {
+          {cards.map(({ icon: Icon, label, value, unit, href, progress, complete }) => {
             const inner = (
-              <div className="bg-surface border border-border rounded-xl p-4 min-h-[110px] flex flex-col justify-between hover:border-accent/40 transition-colors">
+              <div
+                className={`rounded-xl p-4 min-h-[110px] flex flex-col justify-between border transition-colors ${
+                  complete
+                    ? 'bg-accent/5 border-accent/50 hover:border-accent'
+                    : 'bg-surface border-border hover:border-accent/40'
+                }`}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs uppercase tracking-widest text-fg-muted">{label}</span>
-                  <Icon size={16} className="text-fg-muted" />
+                  <span className={`text-xs uppercase tracking-widest ${complete ? 'text-accent' : 'text-fg-muted'}`}>
+                    {label}
+                  </span>
+                  <Icon
+                    size={16}
+                    className={complete ? 'text-accent' : 'text-fg-muted'}
+                    fill={complete ? 'currentColor' : 'none'}
+                    strokeWidth={complete ? 0 : 2}
+                  />
                 </div>
                 <div>
                   <div>
