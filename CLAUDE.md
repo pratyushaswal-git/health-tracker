@@ -218,3 +218,25 @@ Committed + pushed as Session 3. Resumes from "Known issues" + "Backlog" above.
 
 ### Session 4 — wrapped 2026-05-03
 Committed + pushed. Resume from backlog above.
+
+### Session 5 — 2026-05-04
+**Pratyush's polish list (7 asks):**
+- [x] **#1 + #2** — Confirmation on every delete + replace browser-default `confirm()` with a styled dialog. New `_components/delete-confirm.tsx` (HTML `<dialog>` + backdrop blur + red warning + Cancel/Delete + ESC). Refactored `deleteMeal/deleteWorkout/deleteWeight/deleteMeditation` to take direct args and return `{ ok, error? }`. Applied to meals, workouts, weight history, meditation sessions, and measurements.
+- [x] **#3** — Weight tracker: in-form date picker (default today, max-bounded). Controlled inputs prefill from history when date changes. History list is view-only; per-row delete uses `<DeleteConfirm>`. Same pattern as measurements.
+- [x] **#4 + #5 + #6** — Visual completion state on dashboard:
+  - Water tracker page: celebration banner (Trophy icon, animated pop-in, glow ring, soft chime) appears the moment you cross the daily target. Tapped glass scales up briefly.
+  - Dashboard cards: when a tracker is "logged today" the icon fills with accent green, label color shifts, and the card gets a faint accent tint. Completion criteria are goal-based for water, and "any entry today" for the rest.
+  - New keyframe animations in `globals.css` (`celebrate-pop`, `glass-pop`, `goal-glow`).
+- [x] Wrote `RUNBOOK.md` — daily ops cheat sheet (start/stop server, kill stuck processes, common SQL ops, troubleshooting).
+
+**Deferred (next session):**
+- [ ] **#7** — Calorie progress bar turns red + "OVER TARGET" label on the dashboard CALORIES card and macro bars on the meals page when totals exceed targets. Discussed but not yet implemented.
+
+**Backlog (still):**
+- [ ] Re-attempt Vercel deploy
+- [ ] PWA manifest + service worker
+- [ ] USDA FoodData Central food search
+- [ ] UI to add custom foods
+
+### Session 5 — wrapped 2026-05-04
+Committed + pushed. Resume from #7 + backlog.
