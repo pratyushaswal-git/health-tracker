@@ -1,35 +1,67 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { Scale } from 'lucide-react'
 import { logWeight } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
 
+export type WeightEntry = { date: string; weight_kg: number }
+
 export function WeightForm({
-  date,
-  defaultValue,
-  isToday,
+  history,
+  today,
 }: {
-  date: string
-  defaultValue: number | null
-  isToday: boolean
+  history: WeightEntry[]
+  today: string
 }) {
   const [state, formAction, isPending] = useActionState(logWeight, initialFormState)
-  const isUpdate = defaultValue != null
+
+  const [date, setDate] = useState(today)
+  const [weight, setWeight] = useState('')
+
+  const existing = history.find((h) => h.date === date) ?? null
+
+  // When the picked date changes, sync weight input to that date's saved value
+  // (or clear it if no entry exists).
+  useEffect(() => {
+    setWeight(existing?.weight_kg != null ? String(existing.weight_kg) : '')
+  }, [date, existing])
+
+  // After a successful save, re-sync from the now-updated `existing`.
+  useEffect(() => {
+    if (!state.ok) return
+    setWeight(existing?.weight_kg != null ? String(existing.weight_kg) : '')
+  }, [state.key]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const isToday = date === today
+  const heading = existing
+    ? `Update ${isToday ? 'today' : date}`
+    : `Log ${isToday ? 'today' : date}`
 
   return (
     <form action={formAction} className="bg-surface border border-border rounded-xl p-4 space-y-3">
-      <h2 className="text-xs uppercase tracking-widest text-fg-muted">
-        {isUpdate ? `Update ${isToday ? 'today' : date}` : `Log ${isToday ? 'today' : date}`}
-      </h2>
-      <input type="hidden" name="date" value={date} />
+      <h2 className="text-xs uppercase tracking-widest text-fg-muted">{heading}</h2>
+
+      <div>
+        <label className="block text-xs text-fg-muted mb-1.5">Date</label>
+        <input
+          type="date"
+          name="date"
+          value={date}
+          max={today}
+          onChange={(e) => setDate(e.target.value || today)}
+          className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
+        />
+      </div>
+
       <div>
         <label className="block text-xs text-fg-muted mb-1.5">Weight (kg)</label>
         <input
           type="number"
           name="weight_kg"
-          defaultValue={defaultValue ?? ''}
+          value={weight}
+          onChange={(e) => setWeight(e.target.value)}
           step="0.1"
           min="0"
           max="500"
@@ -48,7 +80,7 @@ export function WeightForm({
         className="w-full bg-accent text-bg font-semibold rounded-md py-2.5 hover:opacity-90 transition-opacity disabled:opacity-60 flex items-center justify-center gap-1.5"
       >
         <Scale size={16} />
-        {isPending ? 'Saving…' : isUpdate ? 'Update' : 'Log weight'}
+        {isPending ? 'Saving…' : existing ? 'Update' : 'Log weight'}
       </button>
     </form>
   )

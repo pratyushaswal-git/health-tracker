@@ -1,41 +1,25 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
 import { TrackerHeader } from '../_components/tracker-header'
 import { DeleteConfirm } from '../_components/delete-confirm'
 import { deleteWeight } from './actions'
-import { WeightForm } from './weight-form'
+import { WeightForm, type WeightEntry } from './weight-form'
 import { WeightChart } from './weight-chart'
 
-type SearchParams = Promise<{ date?: string }>
-
-export default async function WeightPage({
-  searchParams,
-}: {
-  searchParams: SearchParams
-}) {
+export default async function WeightPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { date: dateParam } = await searchParams
   const today = todayIST()
-  const editDate = dateParam || today
-  const isToday = editDate === today
 
-  const [{ data: profile }, { data: edit_log }, { data: history }] = await Promise.all([
+  const [{ data: profile }, { data: history }] = await Promise.all([
     supabase
       .from('profiles')
       .select('weight_kg_starting, goal_weight_kg')
       .eq('id', user.id)
       .single(),
-    supabase
-      .from('weight_logs')
-      .select('weight_kg')
-      .eq('user_id', user.id)
-      .eq('date', editDate)
-      .maybeSingle(),
     supabase
       .from('weight_logs')
       .select('date, weight_kg')
@@ -44,12 +28,15 @@ export default async function WeightPage({
       .limit(60),
   ])
 
-  const points = (history ?? []).map((h) => ({
+  const entries: WeightEntry[] = (history ?? []).map((h) => ({
     date: h.date,
     weight_kg: Number(h.weight_kg),
   }))
 
-  const latest = points[0]?.weight_kg
+  // Chart wants ascending; history list shows descending.
+  const chartPoints = [...entries].reverse()
+
+  const latest = entries[0]?.weight_kg
   const goal = profile?.goal_weight_kg != null ? Number(profile.goal_weight_kg) : null
   const start = profile?.weight_kg_starting != null ? Number(profile.weight_kg_starting) : null
   const toGoal = latest != null && goal != null ? latest - goal : null
@@ -79,51 +66,25 @@ export default async function WeightPage({
           </section>
         )}
 
-        <WeightChart data={points} goal={goal} />
+        <WeightChart data={chartPoints} goal={goal} />
 
-        {/* key={editDate} forces remount so defaultValue refreshes on date change */}
-        <WeightForm
-          key={editDate}
-          date={editDate}
-          defaultValue={edit_log?.weight_kg != null ? Number(edit_log.weight_kg) : null}
-          isToday={isToday}
-        />
-
-        {!isToday && (
-          <Link
-            href="/dashboard/weight"
-            className="block text-center text-xs text-accent hover:underline"
-          >
-            ← Back to today
-          </Link>
-        )}
+        <WeightForm history={entries} today={today} />
 
         <section className="space-y-2">
-          <h2 className="text-xs uppercase tracking-widest text-fg-muted">History · tap to edit</h2>
-          {points.length === 0 ? (
+          <h2 className="text-xs uppercase tracking-widest text-fg-muted">History</h2>
+          {entries.length === 0 ? (
             <p className="text-sm text-fg-muted py-4 text-center">No weight logged yet.</p>
           ) : (
             <ul className="space-y-2 max-h-80 overflow-y-auto">
-              {(history ?? []).map((h, i) => {
-                const next = (history ?? [])[i + 1]
-                const change =
-                  next != null
-                    ? Number(h.weight_kg) - Number(next.weight_kg)
-                    : null
-                const isEditing = h.date === editDate
+              {entries.map((h, i) => {
+                const next = entries[i + 1]
+                const change = next != null ? h.weight_kg - next.weight_kg : null
                 return (
                   <li
                     key={h.date}
-                    className={`bg-surface border rounded-lg p-3 flex items-center justify-between gap-3 ${
-                      isEditing ? 'border-accent' : 'border-border'
-                    }`}
+                    className="bg-surface border border-border rounded-lg p-3 flex items-center justify-between gap-3"
                   >
-                    <Link
-                      href={`/dashboard/weight?date=${h.date}`}
-                      className="flex-1 min-w-0 hover:text-accent transition-colors"
-                    >
-                      <span className="text-sm">{h.date}</span>
-                    </Link>
+                    <span className="text-sm">{h.date}</span>
                     <div className="flex items-center gap-3">
                       {change != null && (
                         <span
@@ -134,10 +95,10 @@ export default async function WeightPage({
                           {change > 0 ? '+' : ''}{change.toFixed(1)}
                         </span>
                       )}
-                      <span className="font-mono text-sm">{Number(h.weight_kg).toFixed(1)} kg</span>
+                      <span className="font-mono text-sm">{h.weight_kg.toFixed(1)} kg</span>
                       <DeleteConfirm
                         title="Delete weight entry?"
-                        description={`Remove the ${Number(h.weight_kg).toFixed(1)} kg log from ${h.date}.`}
+                        description={`Remove the ${h.weight_kg.toFixed(1)} kg log from ${h.date}.`}
                         onConfirm={deleteWeight.bind(null, h.date)}
                         triggerClassName="text-fg-muted hover:text-red-400 transition-colors p-1"
                       />
