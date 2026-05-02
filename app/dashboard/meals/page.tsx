@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation'
-import { Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
 import { TrackerHeader } from '../_components/tracker-header'
+import { DeleteConfirm } from '../_components/delete-confirm'
 import { AddMealForm } from './add-meal-form'
 import { deleteMeal } from './actions'
 
@@ -95,16 +95,11 @@ export default async function MealsPage() {
                         {m.meal_type} · {m.serving_multiplier}× · {Math.round(Number(m.calories))} kcal
                       </p>
                     </div>
-                    <form action={deleteMeal}>
-                      <input type="hidden" name="id" value={m.id} />
-                      <button
-                        type="submit"
-                        aria-label="Delete meal"
-                        className="text-fg-muted hover:text-red-400 transition-colors p-2"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </form>
+                    <DeleteConfirm
+                      title="Delete meal?"
+                      description={`Remove ${food?.name ?? 'this meal'} (${Math.round(Number(m.calories))} kcal) from today's log.`}
+                      onConfirm={deleteMeal.bind(null, m.id)}
+                    />
                   </li>
                 )
               })}

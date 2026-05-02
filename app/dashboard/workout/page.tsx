@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation'
-import { Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
 import { TrackerHeader } from '../_components/tracker-header'
+import { DeleteConfirm } from '../_components/delete-confirm'
 import { WorkoutForm } from './workout-form'
 import { deleteWorkout } from './actions'
 
@@ -70,16 +70,11 @@ export default async function WorkoutPage() {
                     </p>
                     {w.notes && <p className="text-xs text-fg-muted truncate">{w.notes}</p>}
                   </div>
-                  <form action={deleteWorkout}>
-                    <input type="hidden" name="id" value={w.id} />
-                    <button
-                      type="submit"
-                      aria-label="Delete workout"
-                      className="text-fg-muted hover:text-red-400 transition-colors p-2"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </form>
+                  <DeleteConfirm
+                    title="Delete workout?"
+                    description={`Remove this ${w.type}${w.duration_mins != null ? ` (${w.duration_mins} mins)` : ''} from today's log.`}
+                    onConfirm={deleteWorkout.bind(null, w.id)}
+                  />
                 </li>
               ))}
             </ul>

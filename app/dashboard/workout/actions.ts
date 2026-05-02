@@ -48,13 +48,12 @@ export async function addWorkout(_prev: FormState, formData: FormData): Promise<
   }
 }
 
-export async function deleteWorkout(formData: FormData) {
-  const id = String(formData.get('id') ?? '')
-  if (!id) return
+export async function deleteWorkout(id: string): Promise<{ ok: boolean; error?: string }> {
+  if (!id) return { ok: false, error: 'Missing id' }
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Not authenticated')
+  if (!user) return { ok: false, error: 'Not authenticated' }
 
   const { error } = await supabase
     .from('workouts')
@@ -62,8 +61,9 @@ export async function deleteWorkout(formData: FormData) {
     .eq('id', id)
     .eq('user_id', user.id)
 
-  if (error) throw new Error(error.message)
+  if (error) return { ok: false, error: error.message }
 
   revalidatePath('/dashboard/workout')
   revalidatePath('/dashboard')
+  return { ok: true }
 }
