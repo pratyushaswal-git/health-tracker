@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
+import { TrackerHeader } from '../_components/tracker-header'
 import { AddMealForm } from './add-meal-form'
 import { deleteMeal } from './actions'
 
@@ -55,18 +55,8 @@ export default async function MealsPage() {
   return (
     <main className="min-h-screen bg-bg text-fg">
       <div className="max-w-2xl mx-auto px-6 py-8 space-y-8">
-        <header>
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1 text-xs uppercase tracking-widest text-fg-muted hover:text-fg transition-colors"
-          >
-            <ArrowLeft size={14} />
-            Dashboard
-          </Link>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight">Meals</h1>
-        </header>
+        <TrackerHeader title="Meals" />
 
-        {/* Totals */}
         <section className="bg-surface border border-border rounded-xl p-4">
           <div className="flex items-baseline justify-between mb-4">
             <span className="text-xs uppercase tracking-widest text-fg-muted">Today</span>
@@ -82,10 +72,8 @@ export default async function MealsPage() {
           </div>
         </section>
 
-        {/* Add meal */}
         <AddMealForm foods={foods ?? []} />
 
-        {/* Today's meals */}
         <section className="space-y-2">
           <h2 className="text-xs uppercase tracking-widest text-fg-muted">Today's meals</h2>
           {(meals ?? []).length === 0 ? (
@@ -93,7 +81,6 @@ export default async function MealsPage() {
           ) : (
             <ul className="space-y-2">
               {meals!.map((m) => {
-                // Supabase types relations as arrays; we flatten.
                 const food = Array.isArray(m.foods) ? m.foods[0] : m.foods
                 return (
                   <li

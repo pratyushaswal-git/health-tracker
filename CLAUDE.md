@@ -162,16 +162,32 @@ A personal health & fitness tracking PWA. Single user (just me). Replaces a Noti
 - [ ] USDA FoodData Central integration (deferred — using seeded list for now)
 - [ ] Workout / sleep / weight / measurements logging UIs (dashboard cards link to placeholders that 404 right now)
 
-### Session 3 — TBD (resume here)
-- [ ] Workout logging — `/dashboard/workout`: type select, duration, notes, today list
-- [ ] Sleep logging — `/dashboard/sleep`: hours + quality
-- [ ] Weight logging — `/dashboard/weight`: kg input, line chart of trend (Recharts)
-- [ ] Measurements — `/dashboard/measurements`: waist/chest/arms
+### Session 3 — 2026-05-02 (in progress)
+**Trackers built:**
+- [x] Workout logging — `/dashboard/workout`: type select, duration, notes; auto-reset after submit; 7-day active streak
+- [x] Sleep logging — `/dashboard/sleep`: hours + 4-quality radio; 7-day avg
+- [x] Weight logging — `/dashboard/weight`: kg input, Recharts line chart (60d) with goal reference, history with delta per row, stats: latest / from start / to goal
+- [x] Measurements — `/dashboard/measurements`: waist/chest/arms (all optional)
+
+**UX feedback round (Pratyush asks, 2026-05-02):**
+- [x] Bigger back button (shared `<TrackerHeader>` component) applied to all 9 tracker pages
+- [x] Success toast (`<SavedToast>`) on every "log" action via `useActionState` + `FormState`; auto-clears after 2.5s
+- [x] Edit older entries: weight + measurements now accept `?date=YYYY-MM-DD`; history rows are clickable
+- [x] Energy log — `/dashboard/energy`: 3-button picker (high/med/low), once per day, 14-day history
+- [x] Meditation — `/dashboard/meditation`: in-app circular timer (3/5/10/15/20 preset), auto-logs on completion w/ chime, manual fallback log; today/week/streak summary
+- [x] Searchable food picker on `/dashboard/meals` — typeahead filter on name + brand, top-8 results, click-to-select with summary card
+- [x] Migration `0003_energy_meditation.sql` — 2 new tables (`energy_logs`, `meditation_logs`) + RLS
+
+**Known issues at end of session:**
+- [ ] **Measurements history row click doesn't navigate** — refactored from `<table>+<Link>` to `<ul>+<Link>` grid rows but Pratyush still reported it not working. Needs fresh debug next session — possibly an HMR caching artefact, possibly something with the `?date=` search param + Next 16 server component refresh. Confirm behaviour after a hard reload first.
+
+**Backlog for next session:**
+- [ ] Fix measurements history click (above)
 - [ ] Re-attempt Vercel deploy (likely pin `next@15` and rename `proxy.ts` → `middleware.ts`)
 - [ ] Analytics page (weekly summaries, weight + calorie trends)
 - [ ] PWA manifest + service worker for "Add to Home Screen"
 - [ ] USDA FoodData Central food search
+- [ ] UI to add custom foods (currently only via SQL)
 
-### Session 3 — TBD
-- [ ] Analytics, PWA polish, food library seeding
-- [ ] Re-attempt Vercel deploy (or migrate to Next.js 15 if needed)
+### Session 3 — wrapped 2026-05-02
+Committed + pushed as Session 3. Resumes from "Known issues" + "Backlog" above.

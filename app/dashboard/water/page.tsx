@@ -1,8 +1,7 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
+import { TrackerHeader } from '../_components/tracker-header'
 import { WaterGrid } from './water-grid'
 
 export default async function WaterPage() {
@@ -31,18 +30,8 @@ export default async function WaterPage() {
 
   return (
     <main className="min-h-screen bg-bg text-fg">
-      <div className="max-w-2xl mx-auto px-6 py-8">
-        <header className="mb-10">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1 text-xs uppercase tracking-widest text-fg-muted hover:text-fg transition-colors"
-          >
-            <ArrowLeft size={14} />
-            Dashboard
-          </Link>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight">Water</h1>
-        </header>
-
+      <div className="max-w-2xl mx-auto px-6 py-8 space-y-8">
+        <TrackerHeader title="Water" />
         <WaterGrid initialCount={count} target={target} />
       </div>
     </main>

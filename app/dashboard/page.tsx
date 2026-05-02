@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Droplet, Flame, Dumbbell, Moon, Scale, Ruler } from 'lucide-react'
+import { Droplet, Flame, Dumbbell, Moon, Scale, Ruler, Zap, Brain } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { signout } from '@/app/(auth)/actions'
 import { todayIST } from '@/lib/date'
@@ -17,9 +17,12 @@ export default async function DashboardPage() {
     { data: profile },
     { data: water },
     { data: meals },
-    { data: workout },
+    { data: workouts },
     { data: sleep },
     { data: weight },
+    { data: measurement },
+    { data: energy },
+    { data: meditation },
   ] = await Promise.all([
     supabase
       .from('profiles')
@@ -42,7 +45,7 @@ export default async function DashboardPage() {
       .select('type, duration_mins')
       .eq('user_id', user.id)
       .eq('date', today)
-      .maybeSingle(),
+      .order('created_at', { ascending: false }),
     supabase
       .from('sleep_logs')
       .select('hours')
@@ -56,7 +59,30 @@ export default async function DashboardPage() {
       .order('date', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from('measurements')
+      .select('waist_cm, chest_cm, arms_cm, date')
+      .eq('user_id', user.id)
+      .order('date', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('energy_logs')
+      .select('level')
+      .eq('user_id', user.id)
+      .eq('date', today)
+      .maybeSingle(),
+    supabase
+      .from('meditation_logs')
+      .select('minutes')
+      .eq('user_id', user.id)
+      .eq('date', today),
   ])
+
+  const meditationTotal = (meditation ?? []).reduce((s, r) => s + Number(r.minutes ?? 0), 0)
+
+  // Pick first non-rest workout, fall back to first row
+  const workout = (workouts ?? []).find((w) => w.type !== 'rest') ?? workouts?.[0] ?? null
 
   const greetingName = profile?.name ?? user.email?.split('@')[0] ?? 'there'
   const todayLabel = new Date().toLocaleDateString('en-IN', {
@@ -120,9 +146,25 @@ export default async function DashboardPage() {
     {
       label: 'Body',
       icon: Ruler,
-      value: '—',
-      unit: 'measurements',
+      value: measurement?.waist_cm != null ? Number(measurement.waist_cm).toFixed(1) : '—',
+      unit: measurement?.waist_cm != null ? 'cm waist' : 'measurements',
       href: '/dashboard/measurements',
+    },
+    {
+      label: 'Energy',
+      icon: Zap,
+      value: energy?.level
+        ? energy.level.charAt(0).toUpperCase() + energy.level.slice(1)
+        : '—',
+      unit: energy?.level ? 'today' : 'not logged',
+      href: '/dashboard/energy',
+    },
+    {
+      label: 'Meditation',
+      icon: Brain,
+      value: meditationTotal > 0 ? String(meditationTotal) : '—',
+      unit: meditationTotal > 0 ? 'mins today' : 'not logged',
+      href: '/dashboard/meditation',
     },
   ]
 
