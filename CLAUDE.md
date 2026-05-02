@@ -191,3 +191,30 @@ A personal health & fitness tracking PWA. Single user (just me). Replaces a Noti
 
 ### Session 3 — wrapped 2026-05-02
 Committed + pushed as Session 3. Resumes from "Known issues" + "Backlog" above.
+
+### Session 4 — 2026-05-03
+**Bug fix (carry-over):**
+- [x] Measurements history edit — replaced URL-param + `key={editDate}` remount approach with a self-contained client form: date picker inside the form (defaults to today, max-bounded), controlled inputs that auto-prefill when date changes, delete button (only shown when entry exists for that date) with native `confirm()`. History table is now view-only. Same root cause was uncontrolled `defaultValue` not refreshing on re-render — fully sidestepped by going controlled.
+
+**Analytics page — `/dashboard/analytics`:**
+- [x] Range selector pill: 7d / 30d / 90d (URL `?range=`, default 30d)
+- [x] Top stats grid (2×2): weight Δ, avg kcal/day, active days, avg sleep + water-goal-hit %
+- [x] Recharts: weight line (with goal reference), calories bar (target reference, bars turn orange over target), sleep line (7h reference)
+- [x] Workout consistency: square calendar grid (7 cols), color-coded by workout type, tooltip on hover
+- [x] On-target score % at top-right of Calories / Workout / Sleep cards (≥80% accent, ≥50% neutral)
+
+**Bottom navigation + Profile:**
+- [x] `app/dashboard/layout.tsx` adds fixed bottom `<BottomNav>` to all dashboard pages (Home / Analytics / Profile)
+- [x] Active tab highlighted, ~64px touch targets, iOS safe-area-inset-bottom handled
+- [x] Removed top-header Analytics + Sign-out links from dashboard
+- [x] `/dashboard/profile`: name, height, starting/goal weight, all daily targets (kcal/water/protein/carbs/fat); sign-out at bottom
+- [x] Sleep chart reference line tightened from 8h → 7h per ask
+
+**Backlog for next session:**
+- [ ] Re-attempt Vercel deploy (likely pin `next@15` and rename `proxy.ts` → `middleware.ts`)
+- [ ] PWA manifest + service worker for "Add to Home Screen"
+- [ ] USDA FoodData Central food search
+- [ ] UI to add custom foods (currently only via SQL)
+
+### Session 4 — wrapped 2026-05-03
+Committed + pushed. Resume from backlog above.
