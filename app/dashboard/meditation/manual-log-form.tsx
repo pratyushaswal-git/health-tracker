@@ -1,0 +1,41 @@
+'use client'
+
+import { useActionState } from 'react'
+import { Plus } from 'lucide-react'
+import { logMeditation } from './actions'
+import { initialFormState } from '../_components/form-state'
+import { SavedToast } from '../_components/saved-toast'
+
+export function ManualLogForm() {
+  const [state, formAction, isPending] = useActionState(logMeditation, initialFormState)
+
+  return (
+    <form action={formAction} className="bg-surface border border-border rounded-xl p-4 space-y-3">
+      <h2 className="text-xs uppercase tracking-widest text-fg-muted">Manual log</h2>
+      <div>
+        <label className="block text-xs text-fg-muted mb-1.5">Minutes</label>
+        <input
+          type="number"
+          name="minutes"
+          required
+          min="1"
+          max="600"
+          inputMode="numeric"
+          placeholder="e.g. 15"
+          className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
+        />
+      </div>
+
+      <SavedToast ok={state.ok} message={state.message} resultKey={state.key} />
+
+      <button
+        type="submit"
+        disabled={isPending}
+        className="w-full bg-bg border border-border text-fg font-semibold rounded-md py-2.5 hover:border-accent transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
+      >
+        <Plus size={16} />
+        {isPending ? 'Saving…' : 'Log session'}
+      </button>
+    </form>
+  )
+}
