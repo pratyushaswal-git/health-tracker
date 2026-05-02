@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Droplet, Flame, Dumbbell, Moon, Scale, Ruler, Zap, Brain } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { signout } from '@/app/(auth)/actions'
 import { todayIST } from '@/lib/date'
 
 export default async function DashboardPage() {
@@ -171,19 +170,9 @@ export default async function DashboardPage() {
   return (
     <main className="min-h-screen bg-bg text-fg">
       <div className="max-w-2xl mx-auto px-6 py-8">
-        <header className="flex items-start justify-between mb-10">
-          <div>
-            <p className="text-xs uppercase tracking-widest text-fg-muted mb-1">{todayLabel}</p>
-            <h1 className="text-3xl font-bold tracking-tight">Hey, {greetingName}.</h1>
-          </div>
-          <form action={signout}>
-            <button
-              type="submit"
-              className="text-xs uppercase tracking-widest text-fg-muted hover:text-fg transition-colors"
-            >
-              Sign out
-            </button>
-          </form>
+        <header className="mb-10">
+          <p className="text-xs uppercase tracking-widest text-fg-muted mb-1">{todayLabel}</p>
+          <h1 className="text-3xl font-bold tracking-tight">Hey, {greetingName}.</h1>
         </header>
 
         <section className="grid grid-cols-2 gap-3">
