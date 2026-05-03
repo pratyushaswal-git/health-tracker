@@ -240,3 +240,27 @@ Committed + pushed. Resume from backlog above.
 
 ### Session 5 — wrapped 2026-05-04
 Committed + pushed. Resume from #7 + backlog.
+
+### Session 6 — 2026-05-05
+- [x] **#7 (carryover)** — Over-target indicator: dashboard CALORIES card border + bg + label + icon + bar all turn red when today's kcal > target, with "OVER TARGET" badge below the bar. Generic `overTarget` prop added to the Card type. Meals page totals card likewise turns red with "Over target · +N kcal" line; each `MacroBar` independently goes red with an "OVER" tag below if that specific macro is over.
+- [x] **Workout card** on dashboard now shows total minutes today + session count (e.g. `45 mins · 2 sessions`) instead of the latest single workout.
+- [x] **Fibre + micronutrients (iron, calcium, B12, zinc)**:
+  - Migration `0004_add_micros.sql`: adds 4 micro columns to `foods` and `meals`, adds 5 daily target columns to `profiles` (fibre + 4 micros), backfills known seed foods with realistic values (Supracal, B12 capsule, milk, oats, dal chawal, etc.), rebuilds `daily_summaries` view to include micro totals.
+  - `addMeal` action now denormalises iron/calcium/b12/zinc onto each meal row.
+  - `/dashboard/meals`: macros section is now 2×2 (Protein/Carbs/Fat/Fibre); new "Micronutrients" section below shows Iron/Calcium/B12/Zinc bars with same over-target paint.
+  - `/dashboard/profile`: new "Daily targets · micros" card lets Pratyush edit all 5 thresholds; macros card now also includes Fibre.
+  - `MacroBar` accepts a `decimals` prop so micros render to 1dp.
+- [ ] **#3 (deferred — needs data)** — Import foods from Pratyush's Notion tracker since 2026-03-03. Awaiting CSV export or pasted list. Per his example, components should be split (e.g. "2 PB toast slices + 1 cup tea" → 2 separate food rows: PB toast slice, cup of tea), not stored as combined meals.
+
+**Pending user action (run before next session):**
+- [ ] Run `0004_add_micros.sql` in Supabase SQL Editor — until this is run, fibre + micros UI will silently show 0s and Profile saves of new target fields will fail.
+
+**Backlog (carried):**
+- [ ] Re-attempt Vercel deploy
+- [ ] PWA manifest + service worker
+- [ ] USDA FoodData Central food search
+- [ ] UI to add custom foods
+- [ ] Notion food import (#3 above)
+
+### Session 6 — wrapped 2026-05-05
+Committed + pushed (over-target + workout card + micros). Resume from "Pending user action" then backlog.

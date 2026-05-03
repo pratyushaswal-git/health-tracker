@@ -12,7 +12,12 @@ export type Profile = {
   daily_protein_target: number
   daily_carbs_target: number
   daily_fat_target: number
+  daily_fiber_target: number
   daily_water_glasses_target: number
+  daily_iron_target_mg: number
+  daily_calcium_target_mg: number
+  daily_b12_target_mcg: number
+  daily_zinc_target_mg: number
   height_cm: number | null
   weight_kg_starting: number | null
   goal_weight_kg: number | null
@@ -47,8 +52,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         </div>
       </Card>
 
-      {/* Daily targets */}
-      <Card title="Daily targets">
+      {/* Daily targets — macros */}
+      <Card title="Daily targets · macros">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Calories (kcal)">
             <NumberInput name="daily_calorie_target" value={profile.daily_calorie_target} />
@@ -57,7 +62,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             <NumberInput name="daily_water_glasses_target" value={profile.daily_water_glasses_target} />
           </Field>
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <Field label="Protein (g)">
             <NumberInput name="daily_protein_target" value={profile.daily_protein_target} />
           </Field>
@@ -66,6 +71,27 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           </Field>
           <Field label="Fat (g)">
             <NumberInput name="daily_fat_target" value={profile.daily_fat_target} />
+          </Field>
+          <Field label="Fibre (g)">
+            <NumberInput name="daily_fiber_target" value={profile.daily_fiber_target} />
+          </Field>
+        </div>
+      </Card>
+
+      {/* Daily targets — micros */}
+      <Card title="Daily targets · micros">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Iron (mg)">
+            <NumberInput name="daily_iron_target_mg" value={profile.daily_iron_target_mg} step="0.1" />
+          </Field>
+          <Field label="Calcium (mg)">
+            <NumberInput name="daily_calcium_target_mg" value={profile.daily_calcium_target_mg} />
+          </Field>
+          <Field label="Vitamin B12 (mcg)">
+            <NumberInput name="daily_b12_target_mcg" value={profile.daily_b12_target_mcg} step="0.1" />
+          </Field>
+          <Field label="Zinc (mg)">
+            <NumberInput name="daily_zinc_target_mg" value={profile.daily_zinc_target_mg} step="0.1" />
           </Field>
         </div>
       </Card>
