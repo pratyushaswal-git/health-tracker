@@ -80,8 +80,15 @@ export default async function DashboardPage() {
 
   const meditationTotal = (meditation ?? []).reduce((s, r) => s + Number(r.minutes ?? 0), 0)
 
-  // Pick first non-rest workout, fall back to first row
-  const workout = (workouts ?? []).find((w) => w.type !== 'rest') ?? workouts?.[0] ?? null
+  // Aggregate today's workouts. We surface total minutes and session count,
+  // not the latest one — Pratyush asked for this so it reflects effort across
+  // the whole day (e.g. yoga + strength).
+  const workoutCount = workouts?.length ?? 0
+  const workoutTotalMins = (workouts ?? []).reduce(
+    (s, w) => s + (Number(w.duration_mins) || 0),
+    0,
+  )
+  const workoutHasAnyDuration = workoutTotalMins > 0
 
   const greetingName = profile?.name ?? user.email?.split('@')[0] ?? 'there'
   const todayLabel = new Date().toLocaleDateString('en-IN', {
@@ -143,8 +150,16 @@ export default async function DashboardPage() {
     {
       label: 'Workout',
       icon: Dumbbell,
-      value: workout ? String(workout.duration_mins ?? 0) : '—',
-      unit: workout?.type ?? 'not logged',
+      value: workoutCount === 0
+        ? '—'
+        : workoutHasAnyDuration
+          ? String(workoutTotalMins)
+          : String(workoutCount),
+      unit: workoutCount === 0
+        ? 'not logged'
+        : workoutHasAnyDuration
+          ? `mins · ${workoutCount} session${workoutCount === 1 ? '' : 's'}`
+          : `session${workoutCount === 1 ? '' : 's'}`,
       href: '/dashboard/workout',
       complete: workoutComplete,
     },
