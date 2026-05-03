@@ -57,20 +57,46 @@ export default async function MealsPage() {
       <div className="max-w-2xl mx-auto px-6 py-8 space-y-8">
         <TrackerHeader title="Meals" />
 
-        <section className="bg-surface border border-border rounded-xl p-4">
-          <div className="flex items-baseline justify-between mb-4">
-            <span className="text-xs uppercase tracking-widest text-fg-muted">Today</span>
-            <div>
-              <span className="font-mono text-3xl font-bold">{Math.round(totals.kcal)}</span>
-              <span className="text-xs text-fg-muted ml-2">/ {target.kcal} kcal</span>
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            <MacroBar label="Protein" value={totals.protein} target={target.protein} unit="g" />
-            <MacroBar label="Carbs"   value={totals.carbs}   target={target.carbs}   unit="g" />
-            <MacroBar label="Fat"     value={totals.fat}     target={target.fat}     unit="g" />
-          </div>
-        </section>
+        {(() => {
+          const kcalOver = totals.kcal > target.kcal
+          return (
+            <section
+              className={`rounded-xl p-4 border ${
+                kcalOver ? 'bg-red-500/5 border-red-500/40' : 'bg-surface border-border'
+              }`}
+            >
+              <div className="flex items-baseline justify-between mb-1">
+                <span
+                  className={`text-xs uppercase tracking-widest ${
+                    kcalOver ? 'text-red-400' : 'text-fg-muted'
+                  }`}
+                >
+                  Today
+                </span>
+                <div>
+                  <span
+                    className={`font-mono text-3xl font-bold ${
+                      kcalOver ? 'text-red-400' : ''
+                    }`}
+                  >
+                    {Math.round(totals.kcal)}
+                  </span>
+                  <span className="text-xs text-fg-muted ml-2">/ {target.kcal} kcal</span>
+                </div>
+              </div>
+              {kcalOver && (
+                <p className="mb-3 text-[10px] uppercase tracking-widest text-red-400 font-semibold">
+                  Over target · +{Math.round(totals.kcal - target.kcal)} kcal
+                </p>
+              )}
+              <div className="grid grid-cols-3 gap-3 mt-3">
+                <MacroBar label="Protein" value={totals.protein} target={target.protein} unit="g" />
+                <MacroBar label="Carbs"   value={totals.carbs}   target={target.carbs}   unit="g" />
+                <MacroBar label="Fat"     value={totals.fat}     target={target.fat}     unit="g" />
+              </div>
+            </section>
+          )
+        })()}
 
         <AddMealForm foods={foods ?? []} />
 
@@ -114,16 +140,27 @@ export default async function MealsPage() {
 function MacroBar({
   label, value, target, unit,
 }: { label: string; value: number; target: number; unit: string }) {
+  const over = value > target
   const pct = Math.min(100, (value / target) * 100)
   return (
     <div>
       <div className="flex justify-between text-xs mb-1">
-        <span className="text-fg-muted">{label}</span>
-        <span className="font-mono">{Math.round(value)}{unit}</span>
+        <span className={over ? 'text-red-400' : 'text-fg-muted'}>{label}</span>
+        <span className={`font-mono ${over ? 'text-red-400' : ''}`}>
+          {Math.round(value)}{unit}
+        </span>
       </div>
       <div className="h-1 w-full overflow-hidden rounded-full bg-bg">
-        <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+        <div
+          className={`h-full ${over ? 'bg-red-500' : 'bg-accent'}`}
+          style={{ width: `${pct}%` }}
+        />
       </div>
+      {over && (
+        <p className="mt-1 text-[9px] uppercase tracking-widest text-red-400 font-semibold">
+          Over
+        </p>
+      )}
     </div>
   )
 }

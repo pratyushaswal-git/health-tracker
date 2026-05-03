@@ -107,6 +107,8 @@ export default async function DashboardPage() {
   const energyComplete = energy?.level != null
   const meditationComplete = meditationTotal > 0
 
+  const caloriesOverTarget = calorieTotal > calorieTarget
+
   type Card = {
     label: string
     icon: typeof Droplet
@@ -115,6 +117,8 @@ export default async function DashboardPage() {
     href?: string
     progress?: number
     complete?: boolean
+    /** When true, the progress bar turns red and an OVER TARGET badge is shown. */
+    overTarget?: boolean
   }
   const cards: Card[] = [
     {
@@ -134,6 +138,7 @@ export default async function DashboardPage() {
       href: '/dashboard/meals',
       progress: Math.min(100, (calorieTotal / calorieTarget) * 100),
       complete: caloriesComplete,
+      overTarget: caloriesOverTarget,
     },
     {
       label: 'Workout',
@@ -200,24 +205,32 @@ export default async function DashboardPage() {
         </header>
 
         <section className="grid grid-cols-2 gap-3">
-          {cards.map(({ icon: Icon, label, value, unit, href, progress, complete }) => {
+          {cards.map(({ icon: Icon, label, value, unit, href, progress, complete, overTarget }) => {
+            // Border/icon use the "complete" state; over-target paints the
+            // bar red and adds an OVER TARGET badge.
             const inner = (
               <div
                 className={`rounded-xl p-4 min-h-[110px] flex flex-col justify-between border transition-colors ${
-                  complete
-                    ? 'bg-accent/5 border-accent/50 hover:border-accent'
-                    : 'bg-surface border-border hover:border-accent/40'
+                  overTarget
+                    ? 'bg-red-500/5 border-red-500/50 hover:border-red-500'
+                    : complete
+                      ? 'bg-accent/5 border-accent/50 hover:border-accent'
+                      : 'bg-surface border-border hover:border-accent/40'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className={`text-xs uppercase tracking-widest ${complete ? 'text-accent' : 'text-fg-muted'}`}>
+                  <span
+                    className={`text-xs uppercase tracking-widest ${
+                      overTarget ? 'text-red-400' : complete ? 'text-accent' : 'text-fg-muted'
+                    }`}
+                  >
                     {label}
                   </span>
                   <Icon
                     size={16}
-                    className={complete ? 'text-accent' : 'text-fg-muted'}
-                    fill={complete ? 'currentColor' : 'none'}
-                    strokeWidth={complete ? 0 : 2}
+                    className={overTarget ? 'text-red-400' : complete ? 'text-accent' : 'text-fg-muted'}
+                    fill={complete || overTarget ? 'currentColor' : 'none'}
+                    strokeWidth={complete || overTarget ? 0 : 2}
                   />
                 </div>
                 <div>
@@ -228,10 +241,17 @@ export default async function DashboardPage() {
                   {progress !== undefined && (
                     <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-bg">
                       <div
-                        className="h-full bg-accent transition-all duration-300"
+                        className={`h-full transition-all duration-300 ${
+                          overTarget ? 'bg-red-500' : 'bg-accent'
+                        }`}
                         style={{ width: `${progress}%` }}
                       />
                     </div>
+                  )}
+                  {overTarget && (
+                    <p className="mt-2 text-[10px] uppercase tracking-widest text-red-400 font-semibold">
+                      Over target
+                    </p>
                   )}
                 </div>
               </div>
