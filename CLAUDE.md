@@ -250,17 +250,19 @@ Committed + pushed. Resume from #7 + backlog.
   - `/dashboard/meals`: macros section is now 2×2 (Protein/Carbs/Fat/Fibre); new "Micronutrients" section below shows Iron/Calcium/B12/Zinc bars with same over-target paint.
   - `/dashboard/profile`: new "Daily targets · micros" card lets Pratyush edit all 5 thresholds; macros card now also includes Fibre.
   - `MacroBar` accepts a `decimals` prop so micros render to 1dp.
-- [ ] **#3 (deferred — needs data)** — Import foods from Pratyush's Notion tracker since 2026-03-03. Awaiting CSV export or pasted list. Per his example, components should be split (e.g. "2 PB toast slices + 1 cup tea" → 2 separate food rows: PB toast slice, cup of tea), not stored as combined meals.
+- [x] **#3** — Imported Pratyush's Notion food library via migration `0005_seed_foods_from_notion.sql`: 80 foods across 10 categories (grain / dal / dairy / supplement / beverage / fruit / vegetable / snack / condiment / other). Per his rule, items are split (e.g. "PB toast + tea" → separate rows). Migration also adds `category` (indexed) and `notes` columns to `foods`, seeds reasonable iron/calcium/B12/zinc for dairy/dal/supplements/fruits, and safely dedupes overlapping rows from the original 0002 seed (only deletes entries that have no meal references, to avoid breaking history under the on-delete-restrict FK).
 
-**Pending user action (run before next session):**
-- [ ] Run `0004_add_micros.sql` in Supabase SQL Editor — until this is run, fibre + micros UI will silently show 0s and Profile saves of new target fields will fail.
+**Migrations applied this session (Pratyush ran in Supabase SQL Editor):**
+- [x] `0004_add_micros.sql`
+- [x] `0005_seed_foods_from_notion.sql`
 
 **Backlog (carried):**
 - [ ] Re-attempt Vercel deploy
 - [ ] PWA manifest + service worker
 - [ ] USDA FoodData Central food search
 - [ ] UI to add custom foods
-- [ ] Notion food import (#3 above)
+- [ ] Category filter chip on the meals food picker (now possible since `foods.category` exists)
+- [ ] Reference CSV — `C:\Users\Pratyush\Downloads\food_library.csv` was the source for 0005; consider committing a copy under `supabase/seed-data/` so future Notion exports can diff against it.
 
 ### Session 6 — wrapped 2026-05-05
-Committed + pushed (over-target + workout card + micros). Resume from "Pending user action" then backlog.
+Committed + pushed: over-target indicator, workout-totals card, fibre + micros (migration 0004), Notion food library import (migration 0005). Resume from backlog above.
