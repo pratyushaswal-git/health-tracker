@@ -266,3 +266,30 @@ Committed + pushed. Resume from #7 + backlog.
 
 ### Session 6 — wrapped 2026-05-05
 Committed + pushed: over-target indicator, workout-totals card, fibre + micros (migration 0004), Notion food library import (migration 0005). Resume from backlog above.
+
+### Session 7 — 2026-05-04 (Plan A — Vercel + PWA)
+**Vercel deploy fixed** (commits 5ae0402 → ce8121a → 2c8cd7b → f716eb7):
+- Original 404 was Vercel's edge bundler not picking up `proxy.ts`. Renamed back to `middleware.ts` with `middleware` function export (Next 16 keeps middleware.ts as deprecated-but-supported fallback).
+- That surfaced a second issue: Vercel's edge bundler refused the `@/lib/supabase/middleware` import — combination of (1) name collision with the root `middleware.ts` and (2) the `@/` path alias not being resolved at the edge bundling step. Renamed the helper to `lib/supabase/session.ts` and switched the root middleware to a relative import. Build then passed.
+- Then runtime crashed with `MIDDLEWARE_INVOCATION_FAILED` despite env vars being correctly set in Vercel's UI. Pratyush's fix was to **delete the Vercel project entirely and re-import from scratch** — this resolved whatever stale config was breaking middleware invocation. New URL: **https://health-tracker-six-gilt.vercel.app**
+- Stripped the temporary debug try/catch wrapper from `middleware.ts` once the deploy was healthy.
+
+**PWA shipped** (commit f716eb7):
+- `app/manifest.ts` exposed at `/manifest.webmanifest`. start_url=/dashboard, display=standalone, theme + bg = #0a0a0a, references /icon and /apple-icon.
+- `app/icon.tsx` — 192×192 PNG generated at build time via `next/og` ImageResponse. Black square with a 4px accent border and a green "H" letterform.
+- `app/apple-icon.tsx` — 180×180 variant for iOS, no border (iOS applies its own squircle mask).
+- `app/layout.tsx` metadata: `appleWebApp` (capable, status bar style, title), `formatDetection.telephone: false`, `viewportFit: 'cover'` for safe-area handling.
+- App is installable on iOS (Safari → Share → Add to Home Screen) and Android (Chrome's install prompt).
+
+**Pending user action when resuming:**
+- [ ] Pratyush should update Supabase Auth → URL Configuration: Site URL = `https://health-tracker-six-gilt.vercel.app`, redirect URLs include both that domain and `http://localhost:3000/**`. Otherwise email-confirmation links will redirect back to localhost from production.
+
+**Backlog (carried):**
+- [ ] USDA FoodData Central food search
+- [ ] UI to add custom foods (currently SQL-only)
+- [ ] Category filter chip on the meals food picker (`foods.category` exists since 0005)
+- [ ] Maybe commit a copy of `food_library.csv` under `supabase/seed-data/`
+- [ ] Service worker for offline support (manifest alone is enough for installability; SW would add cache + offline)
+
+### Session 7 — wrapped 2026-05-04
+App is live and installable. Resume from "Pending user action" + backlog.
