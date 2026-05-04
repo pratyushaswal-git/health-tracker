@@ -15,12 +15,24 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: 'Healthtracker',
   description: 'Personal health & fitness tracking',
+  // PWA / iOS standalone metadata
+  applicationName: 'Healthtracker',
+  appleWebApp: {
+    capable: true,
+    title: 'Healthtracker',
+    statusBarStyle: 'black-translucent',
+  },
+  formatDetection: {
+    telephone: false,
+  },
 }
 
 export const viewport: Viewport = {
   themeColor: '#0a0a0a',
   width: 'device-width',
   initialScale: 1,
+  // Allow safe-area-inset-* CSS env vars to fill notched/home-indicator zones.
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({
