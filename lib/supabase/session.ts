@@ -31,7 +31,7 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl
   const isAuthPage = pathname === '/login' || pathname === '/signup'
-  const isProtected = pathname.startsWith('/dashboard')
+  const isProtected = pathname.startsWith('/dashboard') || pathname.startsWith('/onboarding')
 
   if (!user && isProtected) {
     const url = request.nextUrl.clone()

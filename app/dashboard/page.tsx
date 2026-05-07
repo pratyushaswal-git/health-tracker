@@ -25,7 +25,7 @@ export default async function DashboardPage() {
   ] = await Promise.all([
     supabase
       .from('profiles')
-      .select('name, daily_calorie_target, daily_water_glasses_target')
+      .select('name, daily_calorie_target, daily_water_glasses_target, setup_complete')
       .eq('id', user.id)
       .single(),
     supabase
@@ -77,6 +77,11 @@ export default async function DashboardPage() {
       .eq('user_id', user.id)
       .eq('date', today),
   ])
+
+  // Route new users to onboarding before they see the dashboard
+  if (profile && profile.setup_complete === false) {
+    redirect('/onboarding')
+  }
 
   const meditationTotal = (meditation ?? []).reduce((s, r) => s + Number(r.minutes ?? 0), 0)
 
