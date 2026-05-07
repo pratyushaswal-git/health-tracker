@@ -1,25 +1,10 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
-import dynamic from 'next/dynamic'
 import { TrackerHeader } from '../_components/tracker-header'
 import { RangeSelector, RANGES, isRange, type Range } from './range-selector'
 import { WorkoutGrid } from './workout-grid'
-
-const ChartSkeleton = () => <div className="h-44 animate-pulse bg-white/5 rounded-lg" />
-
-const WeightTrendChart = dynamic(
-  () => import('./charts').then(m => ({ default: m.WeightTrendChart })),
-  { ssr: false, loading: ChartSkeleton },
-)
-const CaloriesChart = dynamic(
-  () => import('./charts').then(m => ({ default: m.CaloriesChart })),
-  { ssr: false, loading: ChartSkeleton },
-)
-const SleepChart = dynamic(
-  () => import('./charts').then(m => ({ default: m.SleepChart })),
-  { ssr: false, loading: ChartSkeleton },
-)
+import { WeightTrendChart, CaloriesChart, SleepChart } from './charts-dynamic'
 
 type SearchParams = Promise<{ range?: string }>
 
