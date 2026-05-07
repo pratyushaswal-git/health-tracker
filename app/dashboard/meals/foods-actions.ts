@@ -1,7 +1,19 @@
 'use server'
 
+import { cache } from 'react'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+
+// Deduplicates the foods fetch within a single server render — if anything
+// else on this page also calls getFoods, Supabase is only hit once.
+export const getFoods = cache(async () => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('foods')
+    .select('id, name, brand, category, serving_description, calories')
+    .order('name')
+  return data ?? []
+})
 
 export type SimpleFood = {
   id: string

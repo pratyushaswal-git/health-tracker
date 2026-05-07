@@ -5,6 +5,7 @@ import { TrackerHeader } from '../_components/tracker-header'
 import { DeleteConfirm } from '../_components/delete-confirm'
 import { AddMealForm } from './add-meal-form'
 import { deleteMeal } from './actions'
+import { getFoods } from './foods-actions'
 
 export default async function MealsPage() {
   const supabase = await createClient()
@@ -16,7 +17,7 @@ export default async function MealsPage() {
   const [
     { data: profile },
     { data: meals },
-    { data: foods },
+    foods,
   ] = await Promise.all([
     supabase
       .from('profiles')
@@ -33,10 +34,7 @@ export default async function MealsPage() {
       .eq('user_id', user.id)
       .eq('date', today)
       .order('time', { ascending: true }),
-    supabase
-      .from('foods')
-      .select('id, name, brand, category, serving_description, calories')
-      .order('name'),
+    getFoods(),
   ])
 
   const totals = (meals ?? []).reduce(
@@ -123,7 +121,7 @@ export default async function MealsPage() {
           </div>
         </section>
 
-        <AddMealForm foods={foods ?? []} />
+        <AddMealForm foods={foods} />
 
         <section className="space-y-2">
           <h2 className="text-xs uppercase tracking-widest text-fg-muted">Today's meals</h2>

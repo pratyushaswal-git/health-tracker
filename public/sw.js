@@ -20,7 +20,11 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(PAGES_CACHE).then((cache) =>
       // Pre-cache the app shell pages
-      cache.addAll(['/', '/dashboard', '/login'])
+      cache.addAll([
+        '/', '/dashboard', '/login',
+        '/dashboard/water', '/dashboard/meals', '/dashboard/workout',
+        '/dashboard/sleep', '/dashboard/weight',
+      ])
     ).catch(() => { /* offline during install — ok */ })
   )
 })
