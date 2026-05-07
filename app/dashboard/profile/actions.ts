@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { ok, fail, type FormState } from '../_components/form-state'
+import { calculate, type Sex, type ActivityLevel, type FitnessGoal } from '@/lib/calculations'
 
 function parseInt_(v: FormDataEntryValue | null, fallback: number): number {
   const n = Number(String(v ?? '').trim())
@@ -62,5 +63,99 @@ export async function updateProfile(
     return ok('Profile updated')
   } catch (e) {
     return fail(e)
+  }
+}
+
+export async function recalculateGoals(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Not authenticated')
+
+    const age           = parseInt(String(formData.get('age') ?? ''), 10)
+    const sex           = formData.get('sex') as Sex
+    const weightKg      = parseFloat(String(formData.get('weightKg') ?? ''))
+    const heightCm      = parseFloat(String(formData.get('heightCm') ?? ''))
+    const fitnessGoal   = formData.get('fitnessGoal') as FitnessGoal
+    const activityLevel = formData.get('activityLevel') as ActivityLevel
+
+    if (!age || !sex || !weightKg || !heightCm || !fitnessGoal || !activityLevel) {
+      throw new Error('Please fill in all fields')
+    }
+
+    const result = calculate({ weightKg, heightCm, age, sex, activityLevel, fitnessGoal })
+
+    // Fetch existing starting weight — only set if not already recorded
+    const { data: existing } = await supabase
+      .from('profiles')
+      .select('weight_kg_starting')
+      .eq('id', user.id)
+      .single()
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        age,
+        sex,
+        height_cm:                  heightCm,
+        weight_kg_starting:         existing?.weight_kg_starting ?? weightKg,
+        activity_level:             activityLevel,
+        fitness_goal:               fitnessGoal,
+        daily_calorie_target:       result.calories,
+        daily_protein_target:       result.proteinG,
+        daily_carbs_target:         result.carbsG,
+        daily_fat_target:           result.fatG,
+        daily_water_glasses_target: result.waterGlasses,
+      })
+      .eq('id', user.id)
+
+    if (error) throw new Error(error.message)
+
+    revalidatePath('/dashboard/profile')
+    revalidatePath('/dashboard')
+    return ok('Goals recalculated ✓')
+  } catch (e) {
+    return fail(e)
+  }
+}
+
+export async function clearAllData(): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Not authenticated')
+
+    const tables = [
+      'water_logs',
+      'meals',
+      'workouts',
+      'sleep_logs',
+      'weight_logs',
+      'measurements',
+      'energy_logs',
+      'meditation_logs',
+    ] as const
+
+    await Promise.all(
+      tables.map(table =>
+        supabase.from(table).delete().eq('user_id', user.id),
+      ),
+    )
+
+    revalidatePath('/dashboard')
+    revalidatePath('/dashboard/meals')
+    revalidatePath('/dashboard/workout')
+    revalidatePath('/dashboard/sleep')
+    revalidatePath('/dashboard/weight')
+    revalidatePath('/dashboard/measurements')
+    revalidatePath('/dashboard/water')
+    revalidatePath('/dashboard/energy')
+    revalidatePath('/dashboard/meditation')
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Something went wrong' }
   }
 }

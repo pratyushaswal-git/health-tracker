@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { TrackerHeader } from '../_components/tracker-header'
 import { ProfileForm, type Profile } from './profile-form'
 import { SignOutButton } from './sign-out-button'
+import { RecalculateSection } from './recalculate-section'
+import { DangerZone } from './danger-zone'
 
 export default async function ProfilePage() {
   const supabase = await createClient()
@@ -12,7 +14,7 @@ export default async function ProfilePage() {
   const { data: profile } = await supabase
     .from('profiles')
     .select(
-      'name, daily_calorie_target, daily_protein_target, daily_carbs_target, daily_fat_target, daily_fiber_target, daily_water_glasses_target, daily_iron_target_mg, daily_calcium_target_mg, daily_b12_target_mcg, daily_zinc_target_mg, height_cm, weight_kg_starting, goal_weight_kg',
+      'name, daily_calorie_target, daily_protein_target, daily_carbs_target, daily_fat_target, daily_fiber_target, daily_water_glasses_target, daily_iron_target_mg, daily_calcium_target_mg, daily_b12_target_mcg, daily_zinc_target_mg, height_cm, weight_kg_starting, goal_weight_kg, age, sex, activity_level, fitness_goal',
     )
     .eq('id', user.id)
     .single()
@@ -59,9 +61,20 @@ export default async function ProfilePage() {
           subtitle={<>Signed in as {user.email}</>}
         />
 
+        <RecalculateSection
+          currentAge={profile?.age ?? null}
+          currentSex={(profile?.sex as 'male' | 'female' | null) ?? null}
+          currentWeight={profile?.weight_kg_starting != null ? Number(profile.weight_kg_starting) : null}
+          currentHeight={profile?.height_cm != null ? Number(profile.height_cm) : null}
+          currentGoal={(profile?.fitness_goal as 'lose_fast' | 'lose_slow' | 'maintain' | 'gain_muscle' | null) ?? null}
+          currentActivity={(profile?.activity_level as 'sedentary' | 'lightly_active' | 'moderately_active' | 'very_active' | 'extra_active' | null) ?? null}
+        />
+
         <ProfileForm profile={data} />
 
         <SignOutButton />
+
+        <DangerZone />
       </div>
     </main>
   )
