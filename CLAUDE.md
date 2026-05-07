@@ -362,3 +362,20 @@ Loading skeletons + button spinners + nav progress bar committed and pushed. Res
 
 ### Session 10 — wrapped 2026-05-07
 Committed + pushed. Resume from backlog above.
+
+### Session 11 — 2026-05-07
+
+- [x] **Onboarding wizard** — `/onboarding`: 5-step first-login flow (About You → Body Stats → Goal → Activity Level → Review & Confirm). Collects name, age, sex, weight, height, fitness goal, activity level. Calculates BMR (Mifflin-St Jeor), TDEE, daily calorie/protein/carbs/fat/water targets and saves them to the profile. Sets `setup_complete = true` on confirm, then redirects to dashboard. Existing users bypass it entirely (grandfathered via migration). Middleware now protects `/onboarding` (auth required).
+- [x] **`lib/calculations.ts`** — pure exported helpers: `calculate()` (returns BMR, TDEE, calories, macros, water, BMI), `bmiCategory()`. Used by both onboarding and the profile recalculator so the formula lives in one place.
+- [x] **Goal recalculator on profile page** — collapsible "Recalculate goals" section at the top of the Profile page. Pre-filled from saved values (age, sex, weight, height, goal, activity). On submit, re-runs the calculator and updates daily targets. Starting weight is preserved if already set.
+- [x] **Clear all data (Danger Zone)** — red-bordered section at the bottom of Profile page. "Clear all data" button opens a `<DeleteConfirm>` dialog. On confirm, deletes all rows from water_logs, meals, workouts, sleep_logs, weight_logs, measurements, energy_logs, meditation_logs **for the signed-in user only** (scoped by `user_id` + RLS). Profile and custom foods are untouched.
+- [x] **Migration `0006_onboarding.sql`** — adds `setup_complete`, `age`, `sex`, `activity_level`, `fitness_goal` columns to `profiles`.
+
+**Pending user action:**
+- [ ] Apply `supabase/migrations/0006_onboarding.sql` in Supabase SQL Editor (paste the file contents and run).
+
+**Backlog (carried):**
+- (none — backlog was cleared in session 10)
+
+### Session 11 — wrapped 2026-05-07
+Committed `afacc40` + pushed to `origin/main`. Resume after applying migration 0006.
