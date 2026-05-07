@@ -316,12 +316,33 @@ App is live and installable. Resume from "Pending user action" + backlog.
 - [ ] Service worker for offline support (manifest alone gives installability)
 - [ ] Maybe commit a copy of `food_library.csv` under `supabase/seed-data/`
 
-**Pending user action (still):**
-- [ ] Pratyush should update Supabase Auth → URL Configuration: Site URL = `https://health-tracker-six-gilt.vercel.app`, redirect URLs include both that domain and `http://localhost:3000/**`.
-- [ ] **Add `USDA_API_KEY` to Vercel env vars** (Settings → Environment Variables → Production + Preview + Development). Without it, the live app shows "USDA_API_KEY not configured" when the USDA tab is used. `.env.local` is gitignored so Vercel can't pick it up automatically. Redeploy after saving.
 
 **Cleanup at end of session:**
 - Old main-folder WIP stash (`stash@{0}`) was dropped to avoid future confusion. The inline-panel design is now the only source of truth.
 
 ### Session 8 — wrapped 2026-05-07
 Custom foods + category chips + USDA search all live (committed `92d9454`, pushed to `origin/main`). Resume from carried backlog above.
+
+### Session 9 — 2026-05-07
+**Performance & loading states — app was freezing blank for 3–5s on every navigation click.**
+
+Root causes diagnosed:
+- No `loading.tsx` files → Next.js had no skeleton to show while server components fetched data; UI went blank until the full page rendered
+- Auth forms (login/signup) used raw server actions with no `useFormStatus` → zero feedback after tapping "Sign in"
+- Navigation links had no active/pressed state → taps felt unregistered
+
+**What shipped:**
+- [x] **`loading.tsx` skeletons** — created for all 11 dashboard routes (`/dashboard`, `/water`, `/meals`, `/workout`, `/sleep`, `/weight`, `/measurements`, `/energy`, `/meditation`, `/analytics`, `/profile`). Next.js now shows animated pulse-skeleton instantly on navigation; data fills in when the server responds. Blank-screen wait is eliminated.
+- [x] **Navigation progress bar** — `NavProgress` component (thin accent bar at top of screen) animates from 0→70% the moment any link is tapped, completes to 100% when the route resolves. Gives immediate visual feedback without requiring any API.
+- [x] **Spinner on all form submit buttons** — replaced static icon with a spinning circle while `isPending` on every form: workout, sleep, weight, measurements, meditation, meals, add-food, profile.
+- [x] **Auth form loading states** — `login/page.tsx` and `signup/page.tsx` were pure server components. Extracted forms to `LoginForm` / `SignupForm` client components using `useFormStatus`; "Sign in" button now spins and disables on tap.
+- [x] **Tap feedback on dashboard cards + back button** — added `active:scale-95 active:opacity-80` to all dashboard card `<Link>` elements and the tracker back button for native-feeling press response.
+
+**No migrations. No schema changes. No new env vars.**
+
+**Backlog (carried):**
+- [ ] Service worker for offline support
+- [ ] Maybe commit a copy of `food_library.csv` under `supabase/seed-data/`
+
+### Session 9 — wrapped 2026-05-07
+Loading skeletons + button spinners + nav progress bar committed and pushed. Resume from backlog above.

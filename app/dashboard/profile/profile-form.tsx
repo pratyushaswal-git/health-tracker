@@ -103,7 +103,9 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         disabled={isPending}
         className="w-full bg-accent text-bg font-semibold rounded-md py-3 hover:opacity-90 transition-opacity disabled:opacity-60 flex items-center justify-center gap-1.5"
       >
-        <Save size={16} />
+        {isPending
+          ? <span className="h-4 w-4 rounded-full border-2 border-bg/30 border-t-bg animate-spin" />
+          : <Save size={16} />}
         {isPending ? 'Saving…' : 'Save profile'}
       </button>
     </form>

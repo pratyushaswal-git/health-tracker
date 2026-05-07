@@ -132,7 +132,9 @@ export function MeasurementsForm({
           disabled={isPending}
           className="w-full bg-accent text-bg font-semibold rounded-md py-2.5 hover:opacity-90 transition-opacity disabled:opacity-60 flex items-center justify-center gap-1.5"
         >
-          <Ruler size={16} />
+          {isPending
+            ? <span className="h-4 w-4 rounded-full border-2 border-bg/30 border-t-bg animate-spin" />
+            : <Ruler size={16} />}
           {isPending ? 'Saving…' : existing ? 'Update' : 'Save'}
         </button>
       </form>
