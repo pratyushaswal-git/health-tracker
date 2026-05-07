@@ -240,4 +240,6 @@ Reviewed a performance doc against the actual codebase. Key finding: `Promise.al
 - [x] **Middleware matcher** (`middleware.ts`) — Added `icon`, `apple-icon`, `manifest`, `sw.js` to the existing matcher exclusion list so the auth middleware no longer runs on PWA assets.
 - [x] **Service worker shell pre-cache** (`public/sw.js`) — Extended the install-time pre-cache list from 3 URLs to include `/dashboard/water`, `/dashboard/meals`, `/dashboard/workout`, `/dashboard/sleep`, `/dashboard/weight`.
 
+- [x] **Turbopack build fix** (`app/dashboard/analytics/charts-dynamic.tsx`) — Moved `next/dynamic` chart wrappers out of the server component into a dedicated `'use client'` file. Turbopack doesn't support `next/dynamic` with a `loading` reference at the module level of a server component; the fix keeps identical lazy-loading behaviour.
+
 ### Session 12 — wrapped 2026-05-07
