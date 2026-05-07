@@ -35,7 +35,7 @@ export default async function MealsPage() {
       .order('time', { ascending: true }),
     supabase
       .from('foods')
-      .select('id, name, brand, serving_description, calories')
+      .select('id, name, brand, category, serving_description, calories')
       .order('name'),
   ])
 

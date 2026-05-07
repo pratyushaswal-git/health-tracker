@@ -293,3 +293,31 @@ Committed + pushed: over-target indicator, workout-totals card, fibre + micros (
 
 ### Session 7 — wrapped 2026-05-04
 App is live and installable. Resume from "Pending user action" + backlog.
+
+### Session 8 — 2026-05-07
+**Three meals-page features shipped in one go:**
+
+- [x] **UI to add custom foods** — new `+ New food (custom or USDA)` dashed button below the search input on `/dashboard/meals`. Opens an inline panel with two tabs (no page jump). Manual tab: name, brand, category (10 presets), serving size + description, calories + macros, plus collapsible "Add micros" (iron / calcium / B12 / zinc). Saved as `is_custom=true, created_by=user.id` so RLS scopes it to Pratyush only.
+- [x] **Category filter chips** — horizontal scrollable chip row above the search box ("All" + every distinct `foods.category` present in the library). Tap to filter; with no query it shows top 12 in that category, with a query it intersects with the search.
+- [x] **USDA FoodData Central search** — second tab in the same `+ New food` panel. Server action `searchUsda` calls `https://api.nal.usda.gov/fdc/v1/foods/search` with `dataType=Foundation,SR Legacy,Survey (FNDDS),Branded` and `pageSize=10`. Maps nutrient IDs → our schema (1008 kcal, 1003 P, 1005 C, 1004 F, 1079 fibre, 1089 Fe, 1087 Ca, 1178 B12, 1095 Zn). Values are per-100g across all data types for consistency. "Import" button calls `importUsdaFood` which delegates to `createCustomFood` (same RLS path) — imported foods become re-usable custom entries with `notes = "Imported from USDA FoodData Central (fdcId X, dataType Y)"`.
+- [x] After saving (manual or USDA), the new food is injected into the local foods list and auto-selected in the meal form — no manual re-search needed.
+
+**Files:**
+- new: `app/dashboard/meals/foods-actions.ts`, `app/dashboard/meals/new-food-panel.tsx`
+- modified: `app/dashboard/meals/add-meal-form.tsx`, `app/dashboard/meals/page.tsx`
+
+**Env:** `USDA_API_KEY` added to `.env.local`. Server-only (no `NEXT_PUBLIC_` prefix) so the key never reaches the browser.
+
+**Bugs hit & fixed mid-session:**
+1. **Two parallel implementations** — uncommitted WIP existed in the main folder (separate `/dashboard/foods/new` page + `meals/usda-actions.ts`) from before this session. Pratyush picked the worktree's inline-panel design over the page-based one. The main-folder WIP is preserved in `git stash` (label: "WIP: main-folder new-food + USDA work, superseded by worktree branch") in case any logic needs to be salvaged later.
+2. **Hydration error: `<form>` cannot be a descendant of `<form>`** — `ManualForm` and `UsdaSearch` were `<form onSubmit>` elements nested inside the parent meal `<form>`. Fixed by converting both to `<div>` with explicit `onClick` on the submit/search buttons + `onKeyDown` Enter-key handlers so Enter-to-submit still works.
+
+**Backlog (carried):**
+- [ ] Service worker for offline support (manifest alone gives installability)
+- [ ] Maybe commit a copy of `food_library.csv` under `supabase/seed-data/`
+
+**Pending user action (still):**
+- [ ] Pratyush should update Supabase Auth → URL Configuration: Site URL = `https://health-tracker-six-gilt.vercel.app`, redirect URLs include both that domain and `http://localhost:3000/**`.
+
+### Session 8 — wrapped 2026-05-07
+Custom foods + category chips + USDA search all live. Resume from carried backlog above.

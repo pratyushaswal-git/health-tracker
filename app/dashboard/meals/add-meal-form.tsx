@@ -3,13 +3,16 @@
 import { useActionState, useEffect, useMemo, useState } from 'react'
 import { Plus, Search, X } from 'lucide-react'
 import { addMeal } from './actions'
+import type { SimpleFood } from './foods-actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
+import { NewFoodPanel } from './new-food-panel'
 
 type Food = {
   id: string
   name: string
   brand: string | null
+  category: string | null
   serving_description: string | null
   calories: number
 }
@@ -21,18 +24,37 @@ function foodMatches(f: Food, q: string): boolean {
   return q.split(/\s+/).filter(Boolean).every((word) => haystack.includes(word))
 }
 
-export function AddMealForm({ foods }: { foods: Food[] }) {
+export function AddMealForm({ foods: initialFoods }: { foods: Food[] }) {
   const [state, formAction, isPending] = useActionState(addMeal, initialFormState)
+  // Locally-mirrored food list so a freshly-created food appears immediately
+  // without waiting for the page revalidation round-trip.
+  const [foods, setFoods] = useState<Food[]>(initialFoods)
+  useEffect(() => { setFoods(initialFoods) }, [initialFoods])
+
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Food | null>(null)
   const [mealType, setMealType] = useState<typeof MEAL_TYPES[number]>('snack')
   const [servings, setServings] = useState('1')
+  const [activeCategory, setActiveCategory] = useState<string | null>(null)
+
+  // Distinct, sorted categories present in the library
+  const categories = useMemo(() => {
+    const set = new Set<string>()
+    for (const f of foods) if (f.category) set.add(f.category)
+    return Array.from(set).sort()
+  }, [foods])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return [] as Food[]
-    return foods.filter((f) => foodMatches(f, q)).slice(0, 8)
-  }, [query, foods])
+    let pool = foods
+    if (activeCategory) pool = pool.filter((f) => f.category === activeCategory)
+    if (q) {
+      return pool.filter((f) => foodMatches(f, q)).slice(0, 12)
+    }
+    // With a category active and no query, show top 12 in that category
+    if (activeCategory) return pool.slice(0, 12)
+    return [] as Food[]
+  }, [query, foods, activeCategory])
 
   const projected = selected ? selected.calories * Number(servings || 0) : 0
 
@@ -45,13 +67,28 @@ export function AddMealForm({ foods }: { foods: Food[] }) {
     }
   }, [state.ok, state.key])
 
+  function handleNewFood(food: SimpleFood) {
+    // Inject into the local list and auto-select. Page revalidation will reconcile.
+    const asFood: Food = {
+      id: food.id,
+      name: food.name,
+      brand: food.brand,
+      category: food.category,
+      serving_description: food.serving_description,
+      calories: Number(food.calories),
+    }
+    setFoods((prev) => [asFood, ...prev.filter((f) => f.id !== asFood.id)])
+    setSelected(asFood)
+    setQuery('')
+  }
+
   return (
     <form action={formAction} className="bg-surface border border-border rounded-xl p-4 space-y-3">
       <h2 className="text-xs uppercase tracking-widest text-fg-muted">Log a meal</h2>
 
       {/* Food picker */}
-      <div>
-        <label className="block text-xs text-fg-muted mb-1.5">Food</label>
+      <div className="space-y-2">
+        <label className="block text-xs text-fg-muted">Food</label>
         {selected ? (
           <div className="flex items-center justify-between bg-bg border border-accent rounded-md px-3 py-2.5">
             <div className="min-w-0">
@@ -72,20 +109,43 @@ export function AddMealForm({ foods }: { foods: Food[] }) {
             </button>
           </div>
         ) : (
-          <div className="relative">
+          <>
+            {categories.length > 0 && (
+              <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
+                <CategoryChip
+                  active={activeCategory === null}
+                  onClick={() => setActiveCategory(null)}
+                  label="All"
+                />
+                {categories.map((c) => (
+                  <CategoryChip
+                    key={c}
+                    active={activeCategory === c}
+                    onClick={() => setActiveCategory(activeCategory === c ? null : c)}
+                    label={c}
+                  />
+                ))}
+              </div>
+            )}
+
             <div className="relative">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search Pintola, dal, paratha…"
+                placeholder={
+                  activeCategory
+                    ? `Search ${activeCategory}…`
+                    : 'Search Pintola, dal, paratha…'
+                }
                 autoComplete="off"
                 className="w-full bg-bg border border-border rounded-md pl-9 pr-3 py-2.5 text-fg focus:outline-none focus:border-accent"
               />
             </div>
+
             {filtered.length > 0 && (
-              <ul className="mt-2 bg-bg border border-border rounded-md overflow-hidden max-h-64 overflow-y-auto">
+              <ul className="bg-bg border border-border rounded-md overflow-hidden max-h-64 overflow-y-auto">
                 {filtered.map((f) => (
                   <li key={f.id}>
                     <button
@@ -113,9 +173,11 @@ export function AddMealForm({ foods }: { foods: Food[] }) {
               </ul>
             )}
             {query.trim() && filtered.length === 0 && (
-              <p className="mt-2 text-xs text-fg-muted px-1">No foods match "{query}".</p>
+              <p className="text-xs text-fg-muted px-1">No foods match "{query}".</p>
             )}
-          </div>
+
+            <NewFoodPanel onCreated={handleNewFood} />
+          </>
         )}
         <input type="hidden" name="food_id" value={selected?.id ?? ''} />
       </div>
@@ -166,5 +228,27 @@ export function AddMealForm({ foods }: { foods: Food[] }) {
         {isPending ? 'Adding…' : 'Add meal'}
       </button>
     </form>
+  )
+}
+
+function CategoryChip({
+  active, onClick, label,
+}: {
+  active: boolean
+  onClick: () => void
+  label: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`shrink-0 px-3 py-1 rounded-full text-xs capitalize border transition-colors ${
+        active
+          ? 'bg-accent text-bg border-accent font-semibold'
+          : 'bg-bg text-fg-muted border-border hover:text-fg hover:border-fg-muted'
+      }`}
+    >
+      {label}
+    </button>
   )
 }
