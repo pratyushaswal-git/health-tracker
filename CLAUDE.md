@@ -318,6 +318,10 @@ App is live and installable. Resume from "Pending user action" + backlog.
 
 **Pending user action (still):**
 - [ ] Pratyush should update Supabase Auth → URL Configuration: Site URL = `https://health-tracker-six-gilt.vercel.app`, redirect URLs include both that domain and `http://localhost:3000/**`.
+- [ ] **Add `USDA_API_KEY` to Vercel env vars** (Settings → Environment Variables → Production + Preview + Development). Without it, the live app shows "USDA_API_KEY not configured" when the USDA tab is used. `.env.local` is gitignored so Vercel can't pick it up automatically. Redeploy after saving.
+
+**Cleanup at end of session:**
+- Old main-folder WIP stash (`stash@{0}`) was dropped to avoid future confusion. The inline-panel design is now the only source of truth.
 
 ### Session 8 — wrapped 2026-05-07
-Custom foods + category chips + USDA search all live. Resume from carried backlog above.
+Custom foods + category chips + USDA search all live (committed `92d9454`, pushed to `origin/main`). Resume from carried backlog above.
