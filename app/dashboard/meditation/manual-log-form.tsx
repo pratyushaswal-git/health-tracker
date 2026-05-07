@@ -33,7 +33,9 @@ export function ManualLogForm() {
         disabled={isPending}
         className="w-full bg-bg border border-border text-fg font-semibold rounded-md py-2.5 hover:border-accent transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
       >
-        <Plus size={16} />
+        {isPending
+          ? <span className="h-4 w-4 rounded-full border-2 border-border/50 border-t-fg animate-spin" />
+          : <Plus size={16} />}
         {isPending ? 'Saving…' : 'Log session'}
       </button>
     </form>

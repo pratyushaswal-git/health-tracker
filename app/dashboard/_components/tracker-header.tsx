@@ -12,7 +12,7 @@ export function TrackerHeader({
     <header>
       <Link
         href="/dashboard"
-        className="inline-flex items-center gap-2 bg-surface border border-border hover:border-accent active:bg-bg rounded-full pl-3 pr-5 py-2.5 text-sm font-medium text-fg transition-colors"
+        className="inline-flex items-center gap-2 bg-surface border border-border hover:border-accent active:bg-bg active:scale-95 active:opacity-80 rounded-full pl-3 pr-5 py-2.5 text-sm font-medium text-fg transition-all duration-100"
       >
         <ArrowLeft size={18} />
         <span>Dashboard</span>

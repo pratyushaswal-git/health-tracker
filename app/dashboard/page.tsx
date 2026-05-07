@@ -272,7 +272,7 @@ export default async function DashboardPage() {
               </div>
             )
             return href ? (
-              <Link key={label} href={href} className="block">
+              <Link key={label} href={href} className="block active:scale-95 active:opacity-80 transition-transform duration-100">
                 {inner}
               </Link>
             ) : (
