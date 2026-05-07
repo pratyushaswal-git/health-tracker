@@ -1,9 +1,8 @@
 import { redirect } from 'next/navigation'
-import { LogOut } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { signout } from '@/app/(auth)/actions'
 import { TrackerHeader } from '../_components/tracker-header'
 import { ProfileForm, type Profile } from './profile-form'
+import { SignOutButton } from './sign-out-button'
 
 export default async function ProfilePage() {
   const supabase = await createClient()
@@ -62,15 +61,7 @@ export default async function ProfilePage() {
 
         <ProfileForm profile={data} />
 
-        <form action={signout}>
-          <button
-            type="submit"
-            className="w-full bg-bg border border-border hover:border-red-400 hover:text-red-400 rounded-md py-2.5 font-medium transition-colors flex items-center justify-center gap-1.5"
-          >
-            <LogOut size={16} />
-            Sign out
-          </button>
-        </form>
+        <SignOutButton />
       </div>
     </main>
   )

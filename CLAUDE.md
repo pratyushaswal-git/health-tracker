@@ -23,7 +23,7 @@ A personal health & fitness tracking PWA. Single user (just me). Replaces a Noti
 ## Current supplement stack (log as meal entries, type = "Supplement")
 - **Shilajit** — 300–500mg daily with milk (0 kcal, trace macros)
 - **Supracal** nightly — Calcium Citrate + Zinc + Magnesium + Vit D3 (0 kcal)
-- **B12 capsule (Admed Pharma)** — Methylcobalamin 1500mcg + Alpha Lipoic Acid 100mg + Folic Acid 1.5mg + B6 3mg (0 kcal)
+- **B12 capsule** — Methylcobalamin 1500mcg + Alpha Lipoic Acid 100mg + Folic Acid 1.5mg + B6 3mg (0 kcal)
 - **B-Protin powder** — 30g scoop = 115.8 kcal, 12g protein, 15.6g carbs, 0.6g fat (usually mixed with milk)
 
 ## Common foods to seed in the foods table
@@ -346,3 +346,19 @@ Root causes diagnosed:
 
 ### Session 9 — wrapped 2026-05-07
 Loading skeletons + button spinners + nav progress bar committed and pushed. Resume from backlog above.
+
+### Session 10 — 2026-05-07
+**Backlog completion + two new requests.**
+
+- [x] **Water tracker — debounced saves + instant tapping** — removed `disabled={isPending}` which was blocking all 16 glass buttons during the server round-trip. Replaced `useTransition` with a `useRef` debounce timer: each tap updates `count` immediately (zero blocking), rapid taps batch into a single server call after 600ms silence. A small spinner dot + dim ml counter appear only while the actual save is in-flight. Rollback uses `committedCount` ref (last confirmed saved value) so failed saves revert correctly. Added `active:scale-90` on glass buttons for physical tap feel.
+- [x] **Sign-out confirmation dialog** — new `sign-out-button.tsx` client component. Clicking "Sign out" opens an HTML `<dialog>` (same pattern as DeleteConfirm) with amber/orange LogOut icon, Cancel + Sign out buttons. "Sign out" button spins and disables while `signout()` server action runs. Profile `page.tsx` now uses `<SignOutButton />` instead of a bare form.
+- [x] **Service worker (offline support)** — manual `public/sw.js` (no build plugin needed, avoids Next.js 16 Turbopack incompatibility with webpack-based PWA packages). Strategies: cache-first for `/_next/static/**` (content-hashed, cache forever); stale-while-revalidate for images; network-first with page cache fallback for navigation. Supabase/API calls always bypass the SW (network-only). Registered via inline `<script>` in `app/layout.tsx`.
+- [x] **food_library.csv** — found in project root (not Downloads). Moved to `supabase/seed-data/food_library.csv` and committed.
+
+**No migrations. No schema changes. No new env vars.**
+
+**Backlog (carried):**
+- [ ] food_library.csv — commit to `supabase/seed-data/` when file is available
+
+### Session 10 — wrapped 2026-05-07
+Committed + pushed. Resume from backlog above.

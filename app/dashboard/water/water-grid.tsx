@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Droplet, Trophy } from 'lucide-react'
 import { setGlasses } from './actions'
 
@@ -12,15 +12,16 @@ export function WaterGrid({
   target: number
 }) {
   const [count, setCount] = useState(initialCount)
-  const [isPending, startTransition] = useTransition()
-  // The index that was just tapped — used to drive the per-glass pop animation.
+  const [isSaving, setIsSaving] = useState(false)
   const [poppedIdx, setPoppedIdx] = useState<number | null>(null)
-  // Whether to play the celebration animation (just-hit). Banner itself is
-  // controlled by `count >= target`.
   const [justHit, setJustHit] = useState(false)
+
+  // Refs — don't need re-renders, just accurate values inside async callbacks
+  const pendingCount = useRef(initialCount)   // what we'll send to the server next
+  const committedCount = useRef(initialCount) // last value confirmed saved (for rollback)
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const prevCount = useRef(initialCount)
 
-  // Show at least `target` slots; if user logs more than target, expand.
   const slots = Math.max(target, count)
   const indices = Array.from({ length: slots }, (_, i) => i)
 
@@ -32,7 +33,6 @@ export function WaterGrid({
       setJustHit(true)
       playChime()
       const t = setTimeout(() => setJustHit(false), 2000)
-      // Clear pop after animation
       const t2 = setTimeout(() => setPoppedIdx(null), 500)
       prevCount.current = count
       return () => {
@@ -44,22 +44,33 @@ export function WaterGrid({
   }, [count, target])
 
   function handleTap(index: number) {
-    // Tap glass #N (1-indexed) to set count = N. Tap a filled glass to drop to N-1.
     const tapped = index + 1
     const next = count === tapped ? tapped - 1 : tapped
 
-    // Pop the tapped glass briefly
+    // Pop animation on tapped glass
     setPoppedIdx(index)
     setTimeout(() => setPoppedIdx((p) => (p === index ? null : p)), 500)
 
-    setCount(next) // optimistic
-    startTransition(async () => {
+    // Optimistic update — instant, no blocking
+    setCount(next)
+    pendingCount.current = next
+
+    // Debounce: reset the timer on every tap so rapid taps batch into one save
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(async () => {
+      const valueToSave = pendingCount.current
+      setIsSaving(true)
       try {
-        await setGlasses(next)
+        await setGlasses(valueToSave)
+        committedCount.current = valueToSave // mark as committed
       } catch {
-        setCount(count) // rollback
+        // Network failed — roll back to last confirmed save
+        setCount(committedCount.current)
+        pendingCount.current = committedCount.current
+      } finally {
+        setIsSaving(false)
       }
-    })
+    }, 600)
   }
 
   const ml = count * 250
@@ -72,8 +83,13 @@ export function WaterGrid({
       <div className="mb-8 flex items-baseline gap-3">
         <span className="font-mono text-5xl font-bold leading-none">{count}</span>
         <span className="text-fg-muted text-sm">/ {target} glasses</span>
-        <span className="ml-auto font-mono text-sm text-fg-muted">
-          {ml}ml / {targetMl}ml
+        <span className="ml-auto flex items-center gap-1.5">
+          {isSaving && (
+            <span className="h-3 w-3 rounded-full border-2 border-fg-muted/20 border-t-fg-muted animate-spin inline-block" />
+          )}
+          <span className={`font-mono text-sm transition-colors ${isSaving ? 'text-fg-muted/50' : 'text-fg-muted'}`}>
+            {ml}ml / {targetMl}ml
+          </span>
         </span>
       </div>
 
@@ -84,8 +100,6 @@ export function WaterGrid({
         />
       </div>
 
-      {/* Celebration banner — shows whenever goal is met; animated on the
-          rising edge into met. */}
       {goalMet && (
         <div
           key={justHit ? 'just-hit' : 'persistent'}
@@ -116,13 +130,13 @@ export function WaterGrid({
               key={i}
               type="button"
               onClick={() => handleTap(i)}
-              disabled={isPending}
+              // No disabled — taps are always accepted; saves are debounced in background
               aria-label={`Glass ${i + 1}${filled ? ', filled' : ', empty'}`}
-              className={`aspect-square rounded-xl border transition-all flex items-center justify-center min-h-[64px] ${
+              className={`aspect-square rounded-xl border transition-all flex items-center justify-center min-h-[64px] active:scale-90 ${
                 filled
                   ? 'bg-accent/10 border-accent text-accent'
                   : 'bg-surface border-border text-fg-muted active:bg-surface/80'
-              } disabled:opacity-60 ${isPopping ? 'animate-glass-pop' : ''}`}
+              } ${isPopping ? 'animate-glass-pop' : ''}`}
             >
               <Droplet
                 size={28}
