@@ -241,5 +241,8 @@ Reviewed a performance doc against the actual codebase. Key finding: `Promise.al
 - [x] **Service worker shell pre-cache** (`public/sw.js`) — Extended the install-time pre-cache list from 3 URLs to include `/dashboard/water`, `/dashboard/meals`, `/dashboard/workout`, `/dashboard/sleep`, `/dashboard/weight`.
 
 - [x] **Turbopack build fix** (`app/dashboard/analytics/charts-dynamic.tsx`) — Moved `next/dynamic` chart wrappers out of the server component into a dedicated `'use client'` file. Turbopack doesn't support `next/dynamic` with a `loading` reference at the module level of a server component; the fix keeps identical lazy-loading behaviour.
+- [x] **`optimizePackageImports` for lucide-react** (`next.config.ts`) — Ensures only the ~10 icons actually used are bundled, not all ~500 shipped by the package. Also added `poweredByHeader: false`.
+- [x] **Compound DB indexes** (`supabase/migrations/0007_indexes.sql`, applied) — `(user_id, date)` indexes on all 8 tracker tables. Every tracker query filters by exactly these two columns; indexes future-proof query speed as data accumulates.
+- [x] **CLAUDE.md cleanup** — Removed personal details, updated app description to multi-user framing.
 
 ### Session 12 — wrapped 2026-05-07
