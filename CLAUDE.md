@@ -246,3 +246,14 @@ Reviewed a performance doc against the actual codebase. Key finding: `Promise.al
 - [x] **CLAUDE.md cleanup** — Removed personal details, updated app description to multi-user framing.
 
 ### Session 12 — wrapped 2026-05-07
+
+### Session 13 — 2026-05-08
+**Supplements/pills tracker — new tracker + dashboard layout tweak.**
+
+- [x] **Supplements tracker** — `/dashboard/supplements`: daily checklist of pills, tap-to-toggle with optimistic updates, inline add-supplement form (name + dosage), soft-delete (archive) per pill
+- [x] **`supplement_definitions` table** — user's personal pill list (name, dosage, notes, is_active); RLS + index (`migration 0008_supplements.sql`, applied)
+- [x] **`supplement_logs` table** — one row per pill per day when taken; `UNIQUE(user_id, supplement_id, date)` prevents double-logs; RLS + `(user_id, date)` index
+- [x] **`SupplementsCard`** on dashboard — shows "X / Y taken" with progress bar; green complete state when all taken; links to tracker page
+- [x] **Full-width Water card** — Water card now spans both columns (`col-span-2`) on the dashboard; remaining 9 cards pair evenly into 4 rows of 2
+
+### Session 13 — wrapped 2026-05-08
