@@ -5,7 +5,7 @@ import { todayIST } from '@/lib/date'
 import {
   WaterCard, CaloriesCard, WorkoutCard, SleepCard,
   WeightCard, BodyCard, EnergyCard, MeditationCard,
-  CardSkeleton,
+  SupplementsCard, CardSkeleton, WideCardSkeleton,
 } from './_components/dashboard-cards'
 
 export default async function DashboardPage() {
@@ -45,9 +45,12 @@ export default async function DashboardPage() {
         </header>
 
         <section className="grid grid-cols-2 gap-3">
-          <Suspense fallback={<CardSkeleton />}>
-            <WaterCard userId={user.id} today={today} waterTarget={waterTarget} />
-          </Suspense>
+          {/* Water spans full width */}
+          <div className="col-span-2">
+            <Suspense fallback={<WideCardSkeleton />}>
+              <WaterCard userId={user.id} today={today} waterTarget={waterTarget} />
+            </Suspense>
+          </div>
           <Suspense fallback={<CardSkeleton />}>
             <CaloriesCard userId={user.id} today={today} calorieTarget={calorieTarget} />
           </Suspense>
@@ -68,6 +71,9 @@ export default async function DashboardPage() {
           </Suspense>
           <Suspense fallback={<CardSkeleton />}>
             <MeditationCard userId={user.id} today={today} />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton />}>
+            <SupplementsCard userId={user.id} today={today} />
           </Suspense>
         </section>
 

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Droplet, Flame, Dumbbell, Moon, Scale, Ruler, Zap, Brain } from 'lucide-react'
+import { Droplet, Flame, Dumbbell, Moon, Scale, Ruler, Zap, Brain, Pill } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 
 // ---- Skeleton shown by each Suspense boundary while data loads --------------
@@ -7,6 +7,12 @@ import { createClient } from '@/lib/supabase/server'
 export function CardSkeleton() {
   return (
     <div className="rounded-xl min-h-[110px] bg-surface border border-border animate-pulse" />
+  )
+}
+
+export function WideCardSkeleton() {
+  return (
+    <div className="col-span-2 rounded-xl min-h-[110px] bg-surface border border-border animate-pulse" />
   )
 }
 
@@ -273,6 +279,38 @@ export async function MeditationCard({ userId, today }: { userId: string; today:
       unit={total > 0 ? 'mins today' : 'not logged'}
       href="/dashboard/meditation"
       complete={total > 0}
+    />
+  )
+}
+
+export async function SupplementsCard({ userId, today }: { userId: string; today: string }) {
+  const supabase = await createClient()
+  const [{ data: defs }, { data: logs }] = await Promise.all([
+    supabase
+      .from('supplement_definitions')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('is_active', true),
+    supabase
+      .from('supplement_logs')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('date', today),
+  ])
+
+  const total = defs?.length ?? 0
+  const taken = logs?.length ?? 0
+  const complete = total > 0 && taken === total
+
+  return (
+    <CardUI
+      label="Supplements"
+      icon={Pill}
+      value={total === 0 ? '—' : `${taken} / ${total}`}
+      unit={total === 0 ? 'not set up' : complete ? 'all taken' : 'taken today'}
+      href="/dashboard/supplements"
+      progress={total > 0 ? Math.round((taken / total) * 100) : undefined}
+      complete={complete}
     />
   )
 }
