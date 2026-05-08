@@ -306,8 +306,8 @@ export async function SupplementsCard({ userId, today }: { userId: string; today
     <CardUI
       label="Supplements"
       icon={Pill}
-      value={total === 0 ? '—' : `${taken} / ${total}`}
-      unit={total === 0 ? 'not set up' : complete ? 'all taken' : 'taken today'}
+      value={total === 0 ? '—' : String(taken)}
+      unit={total === 0 ? 'not set up' : complete ? `/ ${total} all taken` : `/ ${total} taken`}
       href="/dashboard/supplements"
       progress={total > 0 ? Math.round((taken / total) * 100) : undefined}
       complete={complete}
