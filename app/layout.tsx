@@ -38,11 +38,23 @@ export const viewport: Viewport = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // Resource hints — let the browser begin DNS + TLS to Supabase while
+  // the JS bundle is still parsing. Saves ~100–300ms on cold loads,
+  // because the first Supabase query no longer pays full handshake cost.
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {supabaseUrl && (
+          <>
+            <link rel="preconnect" href={supabaseUrl} crossOrigin="" />
+            <link rel="dns-prefetch" href={supabaseUrl} />
+          </>
+        )}
+      </head>
       <body className="min-h-full bg-bg text-fg">
         {children}
         {/* Register service worker for offline caching + faster repeat loads */}
