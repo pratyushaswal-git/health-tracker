@@ -1,7 +1,12 @@
+import { cache } from 'react'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
-export async function createClient() {
+// Wrapped with React cache() so that within a single request render,
+// every component / action that calls createClient() gets the SAME
+// Supabase client instance. Without this, the dashboard creates 9
+// separate clients (one per card), each parsing cookies independently.
+export const createClient = cache(async () => {
   const cookieStore = await cookies()
 
   return createServerClient(
@@ -24,4 +29,4 @@ export async function createClient() {
       },
     },
   )
-}
+})

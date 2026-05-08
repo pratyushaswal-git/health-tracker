@@ -2,10 +2,15 @@
 // Strategy:
 //   • Static assets (_next/static/**) — cache-first, very long TTL (content-hashed)
 //   • Images                          — stale-while-revalidate
-//   • Navigation (HTML pages)         — network-first, fallback to offline page
+//   • Navigation (HTML pages)         — network-first (cache used only when offline)
 //   • Supabase / external API calls   — network-only (never cache auth tokens)
+//
+// Note on navigation strategy: stale-while-revalidate would feel faster for
+// repeat visits but would briefly show User A's cached dashboard to User B
+// after a session swap. Keeping network-first preserves correctness for
+// multi-user contexts; cached pages are still served when fully offline.
 
-const CACHE_VERSION = 'v1'
+const CACHE_VERSION = 'v2'
 const STATIC_CACHE  = `ht-static-${CACHE_VERSION}`
 const PAGES_CACHE   = `ht-pages-${CACHE_VERSION}`
 const IMAGE_CACHE   = `ht-images-${CACHE_VERSION}`
@@ -68,12 +73,31 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Navigation (HTML): network-first, cached fallback
+  // Navigation (HTML): network-first, cached fallback only when offline.
+  // See comment block at the top for why we don't use stale-while-revalidate.
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request, PAGES_CACHE))
     return
   }
 })
+
+async function networkFirst(request, cacheName) {
+  const cache = await caches.open(cacheName)
+  try {
+    const response = await fetch(request)
+    if (response.ok) cache.put(request, response.clone())
+    return response
+  } catch {
+    // Offline — return cached page if available, otherwise cached /dashboard fallback
+    const cached = await cache.match(request)
+    if (cached) return cached
+    const fallback = await cache.match('/dashboard')
+    if (fallback) return fallback
+    return new Response('<h1>You are offline</h1><p>Open the app when you have a connection.</p>', {
+      headers: { 'Content-Type': 'text/html' },
+    })
+  }
+}
 
 // ─── Strategies ──────────────────────────────────────────────────────────────
 
@@ -98,20 +122,3 @@ async function staleWhileRevalidate(request, cacheName) {
   return cached || await networkPromise
 }
 
-async function networkFirst(request, cacheName) {
-  const cache = await caches.open(cacheName)
-  try {
-    const response = await fetch(request)
-    if (response.ok) cache.put(request, response.clone())
-    return response
-  } catch {
-    // Offline — return cached page if available, otherwise cached /dashboard fallback
-    const cached = await cache.match(request)
-    if (cached) return cached
-    const fallback = await cache.match('/dashboard')
-    if (fallback) return fallback
-    return new Response('<h1>You are offline</h1><p>Open the app when you have a connection.</p>', {
-      headers: { 'Content-Type': 'text/html' },
-    })
-  }
-}
