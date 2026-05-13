@@ -257,3 +257,28 @@ Reviewed a performance doc against the actual codebase. Key finding: `Promise.al
 - [x] **Full-width Water card** — Water card now spans both columns (`col-span-2`) on the dashboard; remaining 9 cards pair evenly into 4 rows of 2
 
 ### Session 13 — wrapped 2026-05-08
+
+### Session 14 — 2026-05-14
+**Performance: infra tuning + Tier 1 optimistic UI across all tracker forms.**
+
+Infra/build wins:
+- [x] **Vercel region → `bom1`** (`vercel.json`) — was `iad1` (Washington DC), Supabase is in `ap-south-1` (Mumbai). Cuts ~150ms per query by co-locating functions with the DB. Biggest single win.
+- [x] **`createClient()` wrapped in React `cache()`** (`lib/supabase/server.ts`) — 8+ dashboard card components now share one Supabase client per render instead of each calling `await cookies()` and constructing a fresh client. ~50–100ms saved per dashboard render.
+- [x] **Preconnect + dns-prefetch to Supabase** (`app/layout.tsx`) — saves the TLS handshake on the first Supabase request of a cold load.
+- [x] **`compiler.removeConsole` in production** (`next.config.ts`) — strips `console.*` from prod bundles.
+- [x] **Service worker bumped to v2** (`public/sw.js`) — flushes stale caches. Navigation strategy intentionally kept as network-first: stale-while-revalidate would risk briefly showing User A's cached dashboard HTML to User B after a sign-out/sign-in swap. Comment in the SW file documents the decision for future readers.
+
+Tier 1 — optimistic UI on every tracker form (zero perceived save latency):
+- [x] **Energy** (`energy-form.tsx`) — `useOptimistic` on current level; tapped pill highlights instantly.
+- [x] **Sleep** (`sleep-form.tsx`) — `useOptimistic` on hours + quality; heading flips Log→Update instantly.
+- [x] **Weight** (`weight-form.tsx`) — `useOptimistic` on history; entry slots into the list immediately, heading flips Log→Update without waiting for the server.
+- [x] **Measurements** (`measurements-form.tsx`) — same pattern as weight.
+- [x] **Meditation manual log** (`manual-log-form.tsx`) — `formRef.reset()` before awaiting the server (FormData is already captured), so the input clears instantly.
+- [x] **Workout** (`workout-form.tsx`) — same `formRef.reset()` pattern; replaced the previous `useEffect`-on-`state.ok` reset.
+
+Deferred for a future session:
+- Optimistic *list inserts* for meals + workout history (needs lifting today's list from the server page into a client wrapper).
+- Eliminating the double `getUser()` (middleware + page) via `getSession()` in page components.
+- SW stale-while-revalidate for navigations, paired with cache invalidation on sign-out.
+
+### Session 14 — wrapped 2026-05-14
