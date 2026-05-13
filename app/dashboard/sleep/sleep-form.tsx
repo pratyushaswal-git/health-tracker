@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useOptimistic } from 'react'
 import { Moon } from 'lucide-react'
 import { logSleep } from './actions'
 import { initialFormState } from '../_components/form-state'
@@ -8,13 +8,28 @@ import { SavedToast } from '../_components/saved-toast'
 
 const QUALITIES = ['deep', 'good', 'okay', 'broken'] as const
 
+type SleepDefaults = { hours: number | null; quality: string | null }
+
 export function SleepForm({
   defaults,
 }: {
-  defaults: { hours: number | null; quality: string | null }
+  defaults: SleepDefaults
 }) {
-  const [state, formAction, isPending] = useActionState(logSleep, initialFormState)
-  const isUpdate = defaults.hours != null
+  // Optimistic — the heading + quality selection reflect submitted values
+  // instantly while the server reconciles in the background.
+  const [optimisticDefaults, setOptimisticDefaults] = useOptimistic<SleepDefaults>(defaults)
+
+  const [state, formAction, isPending] = useActionState(
+    async (prev: typeof initialFormState, formData: FormData) => {
+      const hours = Number(formData.get('hours') ?? 0)
+      const quality = String(formData.get('quality') ?? '') || null
+      setOptimisticDefaults({ hours: Number.isFinite(hours) ? hours : null, quality })
+      return await logSleep(prev, formData)
+    },
+    initialFormState,
+  )
+
+  const isUpdate = optimisticDefaults.hours != null
 
   return (
     <form action={formAction} className="bg-surface border border-border rounded-xl p-4 space-y-3">
@@ -27,7 +42,8 @@ export function SleepForm({
         <input
           type="number"
           name="hours"
-          defaultValue={defaults.hours ?? ''}
+          key={`hours-${optimisticDefaults.hours ?? ''}`}
+          defaultValue={optimisticDefaults.hours ?? ''}
           min="0"
           max="24"
           step="0.5"
@@ -50,7 +66,8 @@ export function SleepForm({
                 type="radio"
                 name="quality"
                 value={q}
-                defaultChecked={defaults.quality === q}
+                key={`q-${q}-${optimisticDefaults.quality ?? ''}`}
+                defaultChecked={optimisticDefaults.quality === q}
                 className="sr-only"
               />
               {q}

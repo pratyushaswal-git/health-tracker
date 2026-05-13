@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useEffect, useOptimistic, useState } from 'react'
 import { Ruler, Trash2 } from 'lucide-react'
 import { logMeasurements, deleteMeasurements } from './actions'
 import { initialFormState } from '../_components/form-state'
@@ -21,7 +21,32 @@ export function MeasurementsForm({
   history: MeasurementEntry[]
   today: string
 }) {
-  const [state, formAction, isPending] = useActionState(logMeasurements, initialFormState)
+  // Optimistic history — submitted entry slots into the list immediately,
+  // so heading flips from "Log" → "Update" with no server wait.
+  const [optimisticHistory, addOptimisticEntry] = useOptimistic(
+    history,
+    (state: MeasurementEntry[], entry: MeasurementEntry) => {
+      const without = state.filter((h) => h.date !== entry.date)
+      return [entry, ...without].sort((a, b) => (a.date < b.date ? 1 : -1))
+    },
+  )
+
+  const [state, formAction, isPending] = useActionState(
+    async (prev: typeof initialFormState, formData: FormData) => {
+      const d = String(formData.get('date') ?? today)
+      const w = formData.get('waist_cm')
+      const c = formData.get('chest_cm')
+      const a = formData.get('arms_cm')
+      addOptimisticEntry({
+        date: d,
+        waist_cm: w ? Number(w) : null,
+        chest_cm: c ? Number(c) : null,
+        arms_cm:  a ? Number(a) : null,
+      })
+      return await logMeasurements(prev, formData)
+    },
+    initialFormState,
+  )
 
   // Form state — controlled inputs so we can repopulate when the date changes.
   const [date, setDate] = useState(today)
@@ -29,7 +54,7 @@ export function MeasurementsForm({
   const [chest, setChest] = useState('')
   const [arms, setArms] = useState('')
 
-  const existing = history.find((h) => h.date === date) ?? null
+  const existing = optimisticHistory.find((h) => h.date === date) ?? null
 
   // When the picked date changes, sync the inputs to that date's existing values
   // (or clear them if no entry exists for that date).
