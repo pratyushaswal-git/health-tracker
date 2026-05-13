@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useRef } from 'react'
+import { useActionState, useRef } from 'react'
 import { Plus } from 'lucide-react'
 import { addWorkout } from './actions'
 import { initialFormState } from '../_components/form-state'
@@ -11,13 +11,17 @@ const WORKOUT_TYPES = [
 ] as const
 
 export function WorkoutForm() {
-  const [state, formAction, isPending] = useActionState(addWorkout, initialFormState)
   const formRef = useRef<HTMLFormElement>(null)
 
-  // Reset form on successful submission
-  useEffect(() => {
-    if (state.ok) formRef.current?.reset()
-  }, [state.ok, state.key])
+  // Reset the form *before* awaiting the server — FormData was already
+  // captured so this is safe and clears the inputs instantly.
+  const [state, formAction, isPending] = useActionState(
+    async (prev: typeof initialFormState, formData: FormData) => {
+      formRef.current?.reset()
+      return await addWorkout(prev, formData)
+    },
+    initialFormState,
+  )
 
   return (
     <form

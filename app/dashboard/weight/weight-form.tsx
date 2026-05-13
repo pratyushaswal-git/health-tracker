@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useEffect, useOptimistic, useState } from 'react'
 import { Scale } from 'lucide-react'
 import { logWeight } from './actions'
 import { initialFormState } from '../_components/form-state'
@@ -15,12 +15,33 @@ export function WeightForm({
   history: WeightEntry[]
   today: string
 }) {
-  const [state, formAction, isPending] = useActionState(logWeight, initialFormState)
+  // Optimistic history — when the user submits, we insert/replace the entry
+  // for the picked date immediately so the heading and history flip from
+  // "Log today" to "Update today" without waiting for the server.
+  const [optimisticHistory, addOptimisticEntry] = useOptimistic(
+    history,
+    (state: WeightEntry[], entry: WeightEntry) => {
+      const without = state.filter((h) => h.date !== entry.date)
+      return [entry, ...without].sort((a, b) => (a.date < b.date ? 1 : -1))
+    },
+  )
+
+  const [state, formAction, isPending] = useActionState(
+    async (prev: typeof initialFormState, formData: FormData) => {
+      const d = String(formData.get('date') ?? today)
+      const w = Number(formData.get('weight_kg') ?? 0)
+      if (d && Number.isFinite(w) && w > 0) {
+        addOptimisticEntry({ date: d, weight_kg: w })
+      }
+      return await logWeight(prev, formData)
+    },
+    initialFormState,
+  )
 
   const [date, setDate] = useState(today)
   const [weight, setWeight] = useState('')
 
-  const existing = history.find((h) => h.date === date) ?? null
+  const existing = optimisticHistory.find((h) => h.date === date) ?? null
 
   // When the picked date changes, sync weight input to that date's saved value
   // (or clear it if no entry exists).

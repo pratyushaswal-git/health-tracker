@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useOptimistic } from 'react'
 import { Zap, Battery, BatteryLow } from 'lucide-react'
 import { logEnergy } from './actions'
 import { initialFormState } from '../_components/form-state'
@@ -13,7 +13,18 @@ const LEVELS = [
 ] as const
 
 export function EnergyForm({ current }: { current: string | null }) {
-  const [state, formAction, isPending] = useActionState(logEnergy, initialFormState)
+  // Optimistic state — the selected button highlights instantly on tap.
+  // Server reconciles via revalidatePath; this resets to `current` automatically.
+  const [optimisticCurrent, setOptimisticCurrent] = useOptimistic(current)
+
+  const [state, formAction, isPending] = useActionState(
+    async (prev: typeof initialFormState, formData: FormData) => {
+      const level = String(formData.get('level') ?? '')
+      if (level) setOptimisticCurrent(level)
+      return await logEnergy(prev, formData)
+    },
+    initialFormState,
+  )
 
   return (
     <form action={formAction} className="bg-surface border border-border rounded-xl p-4 space-y-3">
@@ -23,7 +34,7 @@ export function EnergyForm({ current }: { current: string | null }) {
 
       <div className="grid grid-cols-3 gap-2">
         {LEVELS.map(({ value, label, icon: Icon }) => {
-          const isSelected = current === value
+          const isSelected = optimisticCurrent === value
           return (
             <button
               key={value}

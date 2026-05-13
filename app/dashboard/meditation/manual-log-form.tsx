@@ -1,16 +1,31 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useRef } from 'react'
 import { Plus } from 'lucide-react'
 import { logMeditation } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
 
 export function ManualLogForm() {
-  const [state, formAction, isPending] = useActionState(logMeditation, initialFormState)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  // The action callback runs client-side; the FormData has already been
+  // captured by the time it executes, so resetting the form before awaiting
+  // the server call is safe and clears the input instantly.
+  const [state, formAction, isPending] = useActionState(
+    async (prev: typeof initialFormState, formData: FormData) => {
+      formRef.current?.reset()
+      return await logMeditation(prev, formData)
+    },
+    initialFormState,
+  )
 
   return (
-    <form action={formAction} className="bg-surface border border-border rounded-xl p-4 space-y-3">
+    <form
+      ref={formRef}
+      action={formAction}
+      className="bg-surface border border-border rounded-xl p-4 space-y-3"
+    >
       <h2 className="text-xs uppercase tracking-widest text-fg-muted">Manual log</h2>
       <div>
         <label className="block text-xs text-fg-muted mb-1.5">Minutes</label>
