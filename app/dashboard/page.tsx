@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import Image from 'next/image'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
@@ -39,9 +40,19 @@ export default async function DashboardPage() {
   return (
     <main className="min-h-screen bg-bg text-fg">
       <div className="max-w-2xl mx-auto px-6 py-8">
-        <header className="mb-10">
-          <p className="text-xs uppercase tracking-widest text-fg-muted mb-1">{todayLabel}</p>
-          <h1 className="text-3xl font-bold tracking-tight">Hey, {greetingName}.</h1>
+        <header className="mb-10 flex items-center gap-4">
+          <Image
+            src="/HealthTrackerIcon.png"
+            alt=""
+            width={48}
+            height={48}
+            priority
+            className="h-12 w-12 rounded-xl"
+          />
+          <div>
+            <p className="text-xs uppercase tracking-widest text-fg-muted mb-1">{todayLabel}</p>
+            <h1 className="text-3xl font-bold tracking-tight">Hey, {greetingName}.</h1>
+          </div>
         </header>
 
         <section className="grid grid-cols-2 gap-3">
