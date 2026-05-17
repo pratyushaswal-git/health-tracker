@@ -302,3 +302,31 @@ Deferred for a future session:
 Plan file at `~/.claude/plans/add-the-following-changes-vectorized-wave.md`.
 
 ### Session 15 — wrapped 2026-05-17
+
+### Session 16 — 2026-05-18
+**Knocked out Tasks 2–5 + Task 7 in one batch. Task 6 (offline) deferred to its own session.**
+
+Dashboard / Analytics:
+- [x] **Task 2** — removed "More trackers coming soon" footer line.
+- [x] **Task 4** — `WeightCard` + `BodyCard` deleted from dashboard. Dashboard is now Water (full-width) + 6 daily cards (Calories / Workout / Sleep / Energy / Meditation / Supplements).
+- [x] **Task 3** — `/dashboard/analytics` lazy-loads via `?load=1`. Default visit renders shell + quick-log tiles + a "Load analytics" CTA. Once loaded, the range selector preserves `load=1` so switching ranges refetches automatically.
+- [x] **Quick-log tiles always visible** — "Log weight" + "Log measurements" appear above the load CTA (and above the Weight chart once loaded). Two cheap latest-row queries run on every visit; the heavy chart `Promise.all` still waits for the user.
+- [x] **Back button on weight/measurements** — `<TrackerHeader>` now takes optional `backHref` + `backLabel`. Both tracker pages return to `/dashboard/analytics`.
+- [x] **Task 5** — new `<CelebrationBanner>` server component. Single `Promise.all` of 8 cheap exists/count queries. Renders "🔥 All in for today." below the cards grid when every daily check-in is complete (water target hit, ≥1 meal, workout, sleep, energy, meditation, supplements all taken — supplements skipped if user has none).
+
+Profile:
+- [x] **Task 7** — `/dashboard/profile` is now a 5-row menu (Account / Daily targets / Body stats / Recalculate goals / Danger zone) with Sign-out at the bottom. Each row links to a dedicated sub-page.
+- [x] **Sub-pages:** `/profile/account`, `/profile/targets`, `/profile/body`, `/profile/goals`, `/profile/danger` — each renders one focused form with a back button to `/profile`.
+- [x] **Split `updateProfile` action** → `updateAccount`, `updateTargets`, `updateBody`. Each updates only its columns, so a sub-form can't clobber columns it doesn't display.
+- [x] **`RecalculateSection`** gained `alwaysOpen` prop; the standalone `/profile/goals` page renders it expanded with no toggle header.
+- [x] **Shared form primitives** extracted to `_form-ui.tsx` (Card / Field / NumberInput / SubmitButton).
+- [x] **Deleted** the old monolithic `profile-form.tsx`.
+
+Polish:
+- [x] **PWA splash icon background** — regenerated `app/icon.png` / `app/apple-icon.png` / `app/favicon.ico` / `public/HealthTrackerIcon.png`. The icon's outer dark-grey ring (`#191A1A`) was remapped to `#0a0a0a` (only neutral-grey pixels, leaving the green H glow untouched). PWA splash now blends seamlessly into the app background.
+- [x] **"Load analytics" card spacing** — switched from Tailwind `p-8 space-y-4` (which rendered too tight in v4) to explicit inline `style={{ padding: '2rem 1.5rem', marginTop: '1.25rem' }}` for reliable spacing.
+
+Deferred:
+- Task 6 — offline-first via IndexedDB queue + sync. Next session.
+
+### Session 16 — wrapped 2026-05-18

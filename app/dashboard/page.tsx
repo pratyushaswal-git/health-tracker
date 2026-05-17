@@ -5,9 +5,10 @@ import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
 import {
   WaterCard, CaloriesCard, WorkoutCard, SleepCard,
-  WeightCard, BodyCard, EnergyCard, MeditationCard,
+  EnergyCard, MeditationCard,
   SupplementsCard, CardSkeleton, WideCardSkeleton,
 } from './_components/dashboard-cards'
+import { CelebrationBanner } from './_components/celebration-banner'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -72,12 +73,6 @@ export default async function DashboardPage() {
             <SleepCard userId={user.id} today={today} />
           </Suspense>
           <Suspense fallback={<CardSkeleton />}>
-            <WeightCard userId={user.id} today={today} />
-          </Suspense>
-          <Suspense fallback={<CardSkeleton />}>
-            <BodyCard userId={user.id} today={today} />
-          </Suspense>
-          <Suspense fallback={<CardSkeleton />}>
             <EnergyCard userId={user.id} today={today} />
           </Suspense>
           <Suspense fallback={<CardSkeleton />}>
@@ -88,9 +83,13 @@ export default async function DashboardPage() {
           </Suspense>
         </section>
 
-        <p className="mt-10 text-xs text-fg-muted text-center">
-          More trackers coming soon.
-        </p>
+        <Suspense fallback={null}>
+          <CelebrationBanner
+            userId={user.id}
+            today={today}
+            waterTarget={waterTarget}
+          />
+        </Suspense>
       </div>
     </main>
   )

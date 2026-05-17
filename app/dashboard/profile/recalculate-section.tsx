@@ -29,6 +29,8 @@ type Props = {
   currentHeight: number | null
   currentGoal: FitnessGoal | null
   currentActivity: ActivityLevel | null
+  /** When true, render the form always-open (no toggle header). */
+  alwaysOpen?: boolean
 }
 
 export function RecalculateSection({
@@ -38,30 +40,33 @@ export function RecalculateSection({
   currentHeight,
   currentGoal,
   currentActivity,
+  alwaysOpen = false,
 }: Props) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(alwaysOpen)
   const [state, formAction, isPending] = useActionState(recalculateGoals, initialFormState)
 
   return (
     <section className="bg-surface border border-border rounded-xl overflow-hidden">
-      {/* Toggle header */}
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-accent/5 transition-colors"
-      >
-        <div className="flex items-center gap-2">
-          <RefreshCw size={16} className="text-accent" />
-          <span className="text-sm font-semibold">Recalculate goals</span>
-        </div>
-        <ChevronDown
-          size={16}
-          className={`text-fg-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
+      {/* Toggle header — hidden when alwaysOpen (we're on a dedicated page). */}
+      {!alwaysOpen && (
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-accent/5 transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <RefreshCw size={16} className="text-accent" />
+            <span className="text-sm font-semibold">Recalculate goals</span>
+          </div>
+          <ChevronDown
+            size={16}
+            className={`text-fg-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      )}
 
       {open && (
-        <form action={formAction} className="px-4 pb-4 space-y-4 border-t border-border pt-4">
+        <form action={formAction} className={`px-4 pb-4 space-y-4 ${alwaysOpen ? 'pt-4' : 'border-t border-border pt-4'}`}>
           <p className="text-xs text-fg-muted">
             Re-run the calculator to update your daily targets. Your profile stats and existing logs are not affected.
           </p>

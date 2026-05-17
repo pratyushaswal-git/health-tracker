@@ -44,7 +44,7 @@ export default async function WeightPage() {
   return (
     <main className="min-h-screen bg-bg text-fg">
       <div className="max-w-2xl mx-auto px-6 py-8 space-y-8">
-        <TrackerHeader title="Weight" />
+        <TrackerHeader title="Weight" backHref="/dashboard/analytics" backLabel="Analytics" />
 
         {latest != null && (
           <section className="grid grid-cols-3 gap-3">

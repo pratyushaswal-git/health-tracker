@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import { Scale, Ruler, ChevronRight } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
@@ -6,7 +8,7 @@ import { RangeSelector, RANGES, isRange, type Range } from './range-selector'
 import { WorkoutGrid } from './workout-grid'
 import { WeightTrendChart, CaloriesChart, SleepChart } from './charts-dynamic'
 
-type SearchParams = Promise<{ range?: string }>
+type SearchParams = Promise<{ range?: string; load?: string }>
 
 /** Build an array of N consecutive ISO date strings ending today (IST). */
 function buildDateRange(days: number): string[] {
@@ -31,9 +33,103 @@ export default async function AnalyticsPage({
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { range: rawRange } = await searchParams
+  const { range: rawRange, load } = await searchParams
   const range: Range = isRange(rawRange) ? rawRange : '30d'
   const days = RANGES[range]
+  const loaded = load === '1'
+
+  // Always fetch the two latest-row entries for the quick-log tiles — these
+  // are cheap single-row lookups and the tiles need to show even before the
+  // user clicks "Load analytics".
+  const [{ data: latestWeight }, { data: latestMeasurement }] = await Promise.all([
+    supabase
+      .from('weight_logs')
+      .select('date, weight_kg')
+      .eq('user_id', user.id)
+      .order('date', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('measurements')
+      .select('date, waist_cm, chest_cm, arms_cm')
+      .eq('user_id', user.id)
+      .order('date', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ])
+
+  const latestWeightVal =
+    latestWeight?.weight_kg != null ? Number(latestWeight.weight_kg) : null
+
+  // Reusable quick-log tiles section — shown in both the unloaded shell and
+  // the loaded view, so users can always log weight/measurements without
+  // pulling all the chart data first.
+  function QuickLogTiles({ deltaLabel }: { deltaLabel?: string }) {
+    return (
+      <section className="grid grid-cols-2 gap-3">
+        <LogTile
+          href="/dashboard/weight"
+          icon={Scale}
+          label="Log weight"
+          value={latestWeightVal != null ? `${latestWeightVal.toFixed(1)} kg` : '—'}
+          sub={
+            deltaLabel
+              ? deltaLabel
+              : latestWeight?.date
+                ? `last ${latestWeight.date}`
+                : 'no entries yet'
+          }
+        />
+        <LogTile
+          href="/dashboard/measurements"
+          icon={Ruler}
+          label="Log measurements"
+          value={
+            latestMeasurement?.waist_cm != null
+              ? `${Number(latestMeasurement.waist_cm).toFixed(1)} cm`
+              : '—'
+          }
+          sub={
+            latestMeasurement?.waist_cm != null
+              ? `waist · last ${latestMeasurement.date}`
+              : 'no entries yet'
+          }
+        />
+      </section>
+    )
+  }
+
+  // Gate: don't run the heavy chart queries until the user explicitly
+  // requests analytics. The quick-log tiles above still appear so today's
+  // weight/measurement can be logged with one tap.
+  if (!loaded) {
+    return (
+      <main className="min-h-screen bg-bg text-fg">
+        <div className="max-w-2xl mx-auto px-6 py-8 space-y-6">
+          <TrackerHeader title="Analytics" subtitle={<>Last {range}</>} />
+          <RangeSelector current={range} loaded={false} />
+          <QuickLogTiles />
+          <section
+            className="bg-surface border border-border rounded-xl text-center"
+            style={{ padding: '2rem 1.5rem' }}
+          >
+            <p className="text-sm text-fg-muted max-w-xs mx-auto">
+              Analytics aren&apos;t loaded yet. Pick a range above, then load.
+            </p>
+            <Link
+              href={`/dashboard/analytics?range=${range}&load=1`}
+              prefetch={false}
+              className="inline-block bg-accent text-bg px-6 py-3 rounded-full font-semibold text-sm active:scale-95 transition-transform"
+              style={{ marginTop: '1.25rem' }}
+            >
+              Load analytics
+            </Link>
+          </section>
+        </div>
+      </main>
+    )
+  }
+
   const dateRange = buildDateRange(days)
   const startDate = dateRange[0]
 
@@ -162,7 +258,7 @@ export default async function AnalyticsPage({
       <div className="max-w-2xl mx-auto px-6 py-8 space-y-6">
         <TrackerHeader title="Analytics" subtitle={<>Last {range}</>} />
 
-        <RangeSelector current={range} />
+        <RangeSelector current={range} loaded={true} />
 
         {/* Top stats grid */}
         <section className="grid grid-cols-2 gap-3">
@@ -202,6 +298,17 @@ export default async function AnalyticsPage({
           />
         </section>
 
+        {/* Quick-log entry tiles for low-frequency trackers that used to live
+            on the dashboard (weight + body measurements). Same tiles render
+            in the unloaded shell — see QuickLogTiles defined above. */}
+        <QuickLogTiles
+          deltaLabel={
+            weightDelta != null
+              ? `${weightDelta >= 0 ? '+' : ''}${weightDelta.toFixed(1)} kg in ${range}`
+              : undefined
+          }
+        />
+
         <ChartCard title="Weight">
           <WeightTrendChart
             data={(weights ?? []).map((w) => ({
@@ -234,6 +341,37 @@ export default async function AnalyticsPage({
 }
 
 // ----------------------------------------------------------------------------
+
+function LogTile({
+  href,
+  icon: Icon,
+  label,
+  value,
+  sub,
+}: {
+  href: string
+  icon: typeof Scale
+  label: string
+  value: string
+  sub: string
+}) {
+  return (
+    <Link
+      href={href}
+      className="block bg-surface border border-border rounded-xl p-4 hover:border-accent/40 active:scale-95 transition-all"
+    >
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs uppercase tracking-widest text-fg-muted">{label}</span>
+        <Icon size={14} className="text-fg-muted" />
+      </div>
+      <p className="font-mono text-2xl font-bold leading-none">{value}</p>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p className="text-xs text-fg-muted truncate">{sub}</p>
+        <ChevronRight size={14} className="text-fg-muted flex-shrink-0" />
+      </div>
+    </Link>
+  )
+}
 
 function Stat({
   label,
