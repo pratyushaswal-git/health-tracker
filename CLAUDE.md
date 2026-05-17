@@ -282,3 +282,23 @@ Deferred for a future session:
 - SW stale-while-revalidate for navigations, paired with cache invalidation on sign-out.
 
 ### Session 14 — wrapped 2026-05-14
+
+### Session 15 — 2026-05-17
+**Branding pass — real icon + logo (Task 1 of a 7-task batch).**
+
+- [x] **App icons** — replaced dynamic `app/icon.tsx` + `app/apple-icon.tsx` with static PNGs sourced from user-provided `public/HealthTrackerIcon.png`. Resized via `sharp`: `app/icon.png` (512×512), `app/apple-icon.png` (180×180), `app/favicon.ico` regenerated (32×32). Original `public/HealthTrackerIcon.png` and `public/HealthTrackerLogo.png` also down-sized (was ~2.6MB / ~3.7MB).
+- [x] **Manifest** — `app/manifest.ts` icon refs updated to `/icon.png` (512) and `/apple-icon.png` (180).
+- [x] **Wordmark on auth pages** — `HealthTrackerLogo.png` shown above the form on `/login` and `/signup`.
+- [x] **Icon on dashboard header** — small 48×48 "H" tile next to the "Hey, [name]." greeting.
+
+**Plan for remaining tasks** (one per session, push + log between each):
+- Task 2 — remove "More trackers coming soon" footer text
+- Task 4 — move Weight + Body cards off dashboard, into Analytics
+- Task 3 — analytics lazy-load (button-triggered fetch + range refetch)
+- Task 5 — celebration banner when all daily check-ins complete
+- Task 7 — split Profile into sub-pages (account / targets / body / goals / danger)
+- Task 6 — offline-first via IndexedDB queue + sync (largest)
+
+Plan file at `~/.claude/plans/add-the-following-changes-vectorized-wave.md`.
+
+### Session 15 — wrapped 2026-05-17
