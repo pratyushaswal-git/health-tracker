@@ -30,6 +30,8 @@ export default async function MeasurementsPage() {
       <div className="max-w-2xl mx-auto px-6 py-8 space-y-8">
         <TrackerHeader
           title="Body"
+          backHref="/dashboard/analytics"
+          backLabel="Analytics"
           subtitle={
             <>All in cm. Pick a date in the form to log or update that day's entry.</>
           }

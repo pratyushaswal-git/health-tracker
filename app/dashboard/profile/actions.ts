@@ -25,7 +25,40 @@ function parseOptionalNum(v: FormDataEntryValue | null): number | null {
   return n
 }
 
-export async function updateProfile(
+/**
+ * Profile is split across sub-pages (account / targets / body / goals).
+ * Each sub-form submits only its own fields, so we have one action per
+ * section that updates exactly the relevant columns. This avoids the bug
+ * where a missing field would overwrite an existing column with a default.
+ */
+
+export async function updateAccount(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Not authenticated')
+
+    const name = String(formData.get('name') ?? '').trim() || null
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ name })
+      .eq('id', user.id)
+
+    if (error) throw new Error(error.message)
+
+    revalidatePath('/dashboard/profile')
+    revalidatePath('/dashboard')
+    return ok('Saved')
+  } catch (e) {
+    return fail(e)
+  }
+}
+
+export async function updateTargets(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
@@ -35,7 +68,6 @@ export async function updateProfile(
     if (!user) throw new Error('Not authenticated')
 
     const updates = {
-      name: String(formData.get('name') ?? '').trim() || null,
       daily_calorie_target:       parseInt_(formData.get('daily_calorie_target'),       2290),
       daily_protein_target:       parseInt_(formData.get('daily_protein_target'),       120),
       daily_carbs_target:         parseInt_(formData.get('daily_carbs_target'),         245),
@@ -46,9 +78,6 @@ export async function updateProfile(
       daily_calcium_target_mg:    parseFloat_(formData.get('daily_calcium_target_mg'),  1000),
       daily_b12_target_mcg:       parseFloat_(formData.get('daily_b12_target_mcg'),     2.4),
       daily_zinc_target_mg:       parseFloat_(formData.get('daily_zinc_target_mg'),     11),
-      height_cm:                  parseOptionalNum(formData.get('height_cm')),
-      weight_kg_starting:         parseOptionalNum(formData.get('weight_kg_starting')),
-      goal_weight_kg:             parseOptionalNum(formData.get('goal_weight_kg')),
     }
 
     const { error } = await supabase
@@ -60,7 +89,37 @@ export async function updateProfile(
 
     revalidatePath('/dashboard/profile')
     revalidatePath('/dashboard')
-    return ok('Profile updated')
+    return ok('Targets saved')
+  } catch (e) {
+    return fail(e)
+  }
+}
+
+export async function updateBody(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Not authenticated')
+
+    const updates = {
+      height_cm:          parseOptionalNum(formData.get('height_cm')),
+      weight_kg_starting: parseOptionalNum(formData.get('weight_kg_starting')),
+      goal_weight_kg:     parseOptionalNum(formData.get('goal_weight_kg')),
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .update(updates)
+      .eq('id', user.id)
+
+    if (error) throw new Error(error.message)
+
+    revalidatePath('/dashboard/profile')
+    revalidatePath('/dashboard')
+    return ok('Saved')
   } catch (e) {
     return fail(e)
   }
