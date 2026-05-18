@@ -330,3 +330,21 @@ Deferred:
 - Task 6 — offline-first via IndexedDB queue + sync. Next session.
 
 ### Session 16 — wrapped 2026-05-18
+
+### Session 17 — 2026-05-18
+**Pre-offline polish — auth logo bg + perf cuts.**
+
+- [x] **Wordmark logo bg remap** — `public/HealthTrackerLogo.png` regenerated. Every dim near-black pixel (`max(R,G,B) < 35` and not bright green) clamped to `#0a0a0a`. Corners now exact `(10,10,10)`. Green H glow untouched. `/login` and `/signup` logo now blends seamlessly into the page bg, same fix philosophy as the app icon last session.
+- [x] **Analytics shell — zero queries.** Removed the two unconditional `latest weight` + `latest measurement` queries from `app/dashboard/analytics/page.tsx`. `QuickLogTiles` is now pure navigation; `LogTile` simplified to icon + label + "Tap to log" + chevron (props `value` / `sub` dropped). Unloaded analytics shell now runs **0** Supabase queries beyond auth.
+- [x] **Sleep detail page — today only.** `app/dashboard/sleep/page.tsx`: removed 7-day `recent` query, the `avg` subtitle, and the entire "Last 7 days" section. Single query (today's entry); page is header + form. Trends live on `/dashboard/analytics`.
+- [x] **Energy detail page — today only.** `app/dashboard/energy/page.tsx`: removed 14-day history query and "Last 14 days" section. Same shape — single query, header + form.
+
+Net query reduction per page:
+- `/dashboard/analytics` (no `?load=1`): **2 → 0**
+- `/dashboard/sleep`: **2 → 1**
+- `/dashboard/energy`: **2 → 1**
+
+Deferred (next session):
+- Task 6 — offline-first via IndexedDB queue + sync.
+
+### Session 17 — wrapped 2026-05-18
