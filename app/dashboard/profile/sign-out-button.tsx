@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { LogOut } from 'lucide-react'
 import { signout } from '@/app/(auth)/actions'
+import { drain, pending } from '@/lib/offline/queue'
+import { wipeAll } from '@/lib/offline/db'
 
 export function SignOutButton() {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -23,6 +25,16 @@ export function SignOutButton() {
 
   function handleConfirm() {
     startTransition(async () => {
+      // Try to flush any pending offline writes BEFORE we lose the session.
+      // If we can't flush them now (offline / partial fail), wipe to avoid
+      // leaking one user's queued data into another account on the device.
+      try {
+        const before = await pending()
+        if (before > 0) await drain()
+        await wipeAll()
+      } catch {
+        // ignore — proceed with sign-out regardless
+      }
       await signout()
       // signout() redirects to /login, so this line is never reached
     })

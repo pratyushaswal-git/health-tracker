@@ -5,6 +5,8 @@ import { Zap, Battery, BatteryLow } from 'lucide-react'
 import { logEnergy } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
+import { runWithOfflineFallback } from '@/lib/offline/actions'
+import { todayIST } from '@/lib/date'
 
 const LEVELS = [
   { value: 'high',   label: 'High',   icon: Zap },
@@ -21,7 +23,19 @@ export function EnergyForm({ current }: { current: string | null }) {
     async (prev: typeof initialFormState, formData: FormData) => {
       const level = String(formData.get('level') ?? '')
       if (level) setOptimisticCurrent(level)
-      return await logEnergy(prev, formData)
+      return runWithOfflineFallback(
+        logEnergy,
+        prev,
+        formData,
+        {
+          table: 'energy_logs',
+          op: 'upsert',
+          conflict: 'user_id,date',
+          payload: { date: todayIST(), level },
+          description: `Energy · ${level}`,
+        },
+        `Energy: ${level} (offline)`,
+      )
     },
     initialFormState,
   )

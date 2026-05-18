@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { Play, Pause, Square, Check } from 'lucide-react'
 import { logTimerSession } from './actions'
+import { enqueueWrite, isOnline } from '@/lib/offline/queue'
+import { todayIST } from '@/lib/date'
 
 const PRESETS = [3, 5, 10, 15, 20] as const
 
@@ -87,13 +89,27 @@ export function MeditationTimer() {
     } catch {
       // ignore
     }
-    // Auto-log
+    // Auto-log. If offline (or the call throws), queue locally instead.
     startLogging(async () => {
+      const queue = async () => {
+        await enqueueWrite({
+          table: 'meditation_logs',
+          op: 'insert',
+          payload: { date: todayIST(), minutes: Math.round(duration), source: 'timer' },
+          description: `Meditation · ${duration} min`,
+        })
+      }
+      if (!isOnline()) {
+        await queue()
+        setSavedMessage(`Logged ${duration} min (offline)`)
+        return
+      }
       try {
         await logTimerSession(duration)
         setSavedMessage(`Logged ${duration} min`)
-      } catch (e) {
-        setSavedMessage(e instanceof Error ? e.message : 'Save failed')
+      } catch {
+        await queue()
+        setSavedMessage(`Logged ${duration} min (offline)`)
       }
     })
   }

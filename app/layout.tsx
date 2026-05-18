@@ -57,12 +57,32 @@ export default function RootLayout({
       </head>
       <body className="min-h-full bg-bg text-fg">
         {children}
-        {/* Register service worker for offline caching + faster repeat loads */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker'in navigator){navigator.serviceWorker.register('/sw.js')}`,
-          }}
-        />
+        {/*
+          Service worker is registered ONLY in production builds.
+
+          In `next dev`, navigation requests return streamed RSC payloads
+          rather than full HTML, so caching them would store something the
+          browser can't render offline. HMR also conflicts with the SW's
+          aggressive cache-first behaviour on static assets.
+
+          To test offline behaviour locally: `npm run build && npm start`.
+
+          In dev we proactively unregister any prior SW + clear its caches,
+          so devs who previously hit a buggy SW aren't permanently broken.
+        */}
+        {process.env.NODE_ENV === 'production' ? (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `if('serviceWorker'in navigator){navigator.serviceWorker.register('/sw.js')}`,
+            }}
+          />
+        ) : (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)))}`,
+            }}
+          />
+        )}
       </body>
     </html>
   )

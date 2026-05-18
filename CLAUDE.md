@@ -348,3 +348,42 @@ Deferred (next session):
 - Task 6 — offline-first via IndexedDB queue + sync.
 
 ### Session 17 — wrapped 2026-05-18
+
+### Session 18 — 2026-05-18
+**Task 6 — offline-first via IndexedDB queue + sync.**
+
+New module `lib/offline/`:
+- [x] **`db.ts`** — `idb`-typed store. Two object stores: `pending_mutations` (queued writes) and `meta` (key/value, tracks the `user_id` the cache belongs to).
+- [x] **`queue.ts`** — `enqueueWrite()`, `drain()` (adds `user_id` from current auth at flush time so a cache from a prior session can't write to a new user's data; wipes if the cached user_id no longer matches), `isOnline()`, `pending()` count.
+- [x] **`sync.tsx`** — `<SyncManager>` floating pill rendered once via dashboard layout. Drains on mount + on `online` event; manual click also drains; shows `Offline · N pending` / `N pending` / `Synced` toast. Calls `router.refresh()` after a successful flush so server components rehydrate.
+- [x] **`actions.ts`** — `runWithOfflineFallback()` wrapper used by every `useActionState` form. If `navigator.onLine === false` OR the server call throws, the equivalent mutation is enqueued locally and the form returns an ok state.
+
+Tracker forms wrapped (offline writes queue locally and sync on reconnect):
+- [x] Water — debounced upsert; on failure queues instead of rolling back.
+- [x] Workout — insert (one row per session).
+- [x] Sleep — upsert by `(user_id, date)`.
+- [x] Energy — upsert.
+- [x] Meditation manual + timer auto-log — insert.
+- [x] Weight — upsert by date (allows backdating).
+- [x] Measurements — upsert by date.
+- [x] Supplements toggle ON — upsert into `supplement_logs`. Toggle OFF still requires online (deletes are out of v1 scope per plan).
+
+Deferred / online-only (per "single-row inserts" scope guard):
+- Meals add (needs server-side nutrient enrichment from `foods` table)
+- All deletes (workouts, meditation, weight, measurements, meals)
+- Supplements archive, add-new
+- Profile edits, custom-food add
+
+Infra:
+- [x] **Service worker → v4** (`public/sw.js`). Pre-cache list extended to every dashboard sub-route. Install switched to per-URL `fetch → cache.put` with failures swallowed, so one missing route doesn't break the install. Offline fallback chain: exact → `/dashboard` → `/` → bare styled "Offline" HTML.
+- [x] **SW registration gated on prod** (`app/layout.tsx`). `next dev` streams RSC payloads for navigation; caching those left the user with unrenderable pages offline. Dev now actively unregisters any prior SW + clears its caches on load — so devs hit by a buggy SW recover automatically. To test offline locally: `npm run build && npm start`.
+- [x] **Sign-out cleanup** (`sign-out-button.tsx`). Before redirecting to `/login`, the click handler attempts a final `drain()`, then `wipeAll()` the IDB — prevents one user's queued data leaking into the next account on a shared device.
+
+Verify (in `npm run build && npm start`):
+- DevTools → Application → SW shows `sw.js` activated.
+- Visit each tracker page once online (caches the HTML).
+- Network → Offline → reload `/dashboard` → renders from cache.
+- Tap a glass / log sleep / log energy → "Offline · N pending" pill appears; IDB → `healthtracker` → `pending_mutations` shows the row.
+- Switch back online → pill drains, "Synced" toast, Supabase rows appear.
+
+### Session 18 — wrapped 2026-05-18

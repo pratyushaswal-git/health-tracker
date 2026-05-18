@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Droplet, Trophy } from 'lucide-react'
 import { setGlasses } from './actions'
+import { enqueueWrite, isOnline } from '@/lib/offline/queue'
+import { todayIST } from '@/lib/date'
 
 export function WaterGrid({
   initialCount,
@@ -60,13 +62,34 @@ export function WaterGrid({
     saveTimer.current = setTimeout(async () => {
       const valueToSave = pendingCount.current
       setIsSaving(true)
+      const queueOffline = async () => {
+        // Water is an upsert keyed by (user_id, date); the latest queued row
+        // for today wins on drain, so we don't accumulate one row per tap.
+        await enqueueWrite({
+          table: 'water_logs',
+          op: 'upsert',
+          conflict: 'user_id,date',
+          payload: { date: todayIST(), glasses_count: valueToSave },
+          description: `Water · ${valueToSave} glasses`,
+        })
+        committedCount.current = valueToSave
+      }
       try {
-        await setGlasses(valueToSave)
-        committedCount.current = valueToSave // mark as committed
+        if (!isOnline()) {
+          await queueOffline()
+        } else {
+          await setGlasses(valueToSave)
+          committedCount.current = valueToSave // mark as committed
+        }
       } catch {
-        // Network failed — roll back to last confirmed save
-        setCount(committedCount.current)
-        pendingCount.current = committedCount.current
+        // Network failed mid-flight → queue offline instead of rolling back,
+        // so the user's tap survives even on a flaky connection.
+        try {
+          await queueOffline()
+        } catch {
+          setCount(committedCount.current)
+          pendingCount.current = committedCount.current
+        }
       } finally {
         setIsSaving(false)
       }

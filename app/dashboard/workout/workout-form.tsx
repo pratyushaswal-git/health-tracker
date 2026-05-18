@@ -5,6 +5,8 @@ import { Plus } from 'lucide-react'
 import { addWorkout } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
+import { runWithOfflineFallback } from '@/lib/offline/actions'
+import { todayIST } from '@/lib/date'
 
 const WORKOUT_TYPES = [
   'strength', 'yoga', 'cardio', 'hiit', 'walk-run', 'mobility', 'striking', 'rest',
@@ -17,8 +19,23 @@ export function WorkoutForm() {
   // captured so this is safe and clears the inputs instantly.
   const [state, formAction, isPending] = useActionState(
     async (prev: typeof initialFormState, formData: FormData) => {
+      const type = String(formData.get('type') ?? '')
+      const durationRaw = String(formData.get('duration_mins') ?? '')
+      const duration_mins = durationRaw ? Number(durationRaw) : null
+      const notes = String(formData.get('notes') ?? '').trim() || null
       formRef.current?.reset()
-      return await addWorkout(prev, formData)
+      return runWithOfflineFallback(
+        addWorkout,
+        prev,
+        formData,
+        {
+          table: 'workouts',
+          op: 'insert',
+          payload: { date: todayIST(), type, duration_mins, notes },
+          description: `Workout · ${type}`,
+        },
+        `Logged ${type} (offline)`,
+      )
     },
     initialFormState,
   )
