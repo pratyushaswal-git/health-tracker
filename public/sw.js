@@ -10,7 +10,7 @@
 // after a session swap. Keeping network-first preserves correctness for
 // multi-user contexts; cached pages are still served when fully offline.
 
-const CACHE_VERSION = 'v2'
+const CACHE_VERSION = 'v4'
 const STATIC_CACHE  = `ht-static-${CACHE_VERSION}`
 const PAGES_CACHE   = `ht-pages-${CACHE_VERSION}`
 const IMAGE_CACHE   = `ht-images-${CACHE_VERSION}`
@@ -22,15 +22,28 @@ self.addEventListener('install', (event) => {
   // Take over immediately without waiting for old SW to be removed
   self.skipWaiting()
 
+  // Pre-cache the app shell. Per-URL with individual catch so one 404 (or
+  // a route the server hasn't rendered yet) doesn't fail the entire install.
+  const SHELL = [
+    '/', '/dashboard', '/login',
+    '/dashboard/water', '/dashboard/meals', '/dashboard/workout',
+    '/dashboard/sleep', '/dashboard/weight',
+    '/dashboard/measurements', '/dashboard/energy',
+    '/dashboard/meditation', '/dashboard/supplements',
+    '/dashboard/analytics', '/dashboard/profile',
+  ]
   event.waitUntil(
     caches.open(PAGES_CACHE).then((cache) =>
-      // Pre-cache the app shell pages
-      cache.addAll([
-        '/', '/dashboard', '/login',
-        '/dashboard/water', '/dashboard/meals', '/dashboard/workout',
-        '/dashboard/sleep', '/dashboard/weight',
-      ])
-    ).catch(() => { /* offline during install — ok */ })
+      Promise.all(
+        SHELL.map((url) =>
+          fetch(url)
+            .then((response) => {
+              if (response && response.ok) return cache.put(url, response)
+            })
+            .catch(() => { /* ignore — first real visit will cache it */ })
+        )
+      )
+    )
   )
 })
 
@@ -88,14 +101,17 @@ async function networkFirst(request, cacheName) {
     if (response.ok) cache.put(request, response.clone())
     return response
   } catch {
-    // Offline — return cached page if available, otherwise cached /dashboard fallback
+    // Offline — exact match → /dashboard → home → bare message.
     const cached = await cache.match(request)
     if (cached) return cached
-    const fallback = await cache.match('/dashboard')
-    if (fallback) return fallback
-    return new Response('<h1>You are offline</h1><p>Open the app when you have a connection.</p>', {
-      headers: { 'Content-Type': 'text/html' },
-    })
+    const dashboard = await cache.match('/dashboard')
+    if (dashboard) return dashboard
+    const home = await cache.match('/')
+    if (home) return home
+    return new Response(
+      '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Health Tracker</title><style>body{background:#0a0a0a;color:#f0f0f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px}h1{font-size:24px;margin:0 0 8px}p{color:#888;margin:0}</style></head><body><div><h1>Offline</h1><p>Open the app while connected, then try again.</p></div></body></html>',
+      { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+    )
   }
 }
 

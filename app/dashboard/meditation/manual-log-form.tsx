@@ -5,6 +5,8 @@ import { Plus } from 'lucide-react'
 import { logMeditation } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
+import { runWithOfflineFallback } from '@/lib/offline/actions'
+import { todayIST } from '@/lib/date'
 
 export function ManualLogForm() {
   const formRef = useRef<HTMLFormElement>(null)
@@ -14,8 +16,20 @@ export function ManualLogForm() {
   // the server call is safe and clears the input instantly.
   const [state, formAction, isPending] = useActionState(
     async (prev: typeof initialFormState, formData: FormData) => {
+      const minutes = Math.round(Number(formData.get('minutes') ?? 0))
       formRef.current?.reset()
-      return await logMeditation(prev, formData)
+      return runWithOfflineFallback(
+        logMeditation,
+        prev,
+        formData,
+        {
+          table: 'meditation_logs',
+          op: 'insert',
+          payload: { date: todayIST(), minutes, source: 'manual' },
+          description: `Meditation · ${minutes} min`,
+        },
+        `Logged ${minutes} min (offline)`,
+      )
     },
     initialFormState,
   )

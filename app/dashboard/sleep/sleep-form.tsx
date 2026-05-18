@@ -5,6 +5,8 @@ import { Moon } from 'lucide-react'
 import { logSleep } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
+import { runWithOfflineFallback } from '@/lib/offline/actions'
+import { todayIST } from '@/lib/date'
 
 const QUALITIES = ['deep', 'good', 'okay', 'broken'] as const
 
@@ -24,7 +26,19 @@ export function SleepForm({
       const hours = Number(formData.get('hours') ?? 0)
       const quality = String(formData.get('quality') ?? '') || null
       setOptimisticDefaults({ hours: Number.isFinite(hours) ? hours : null, quality })
-      return await logSleep(prev, formData)
+      return runWithOfflineFallback(
+        logSleep,
+        prev,
+        formData,
+        {
+          table: 'sleep_logs',
+          op: 'upsert',
+          conflict: 'user_id,date',
+          payload: { date: todayIST(), hours, quality },
+          description: `Sleep · ${hours}h`,
+        },
+        'Sleep saved offline',
+      )
     },
     initialFormState,
   )

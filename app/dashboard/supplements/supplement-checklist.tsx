@@ -8,6 +8,7 @@ import {
   archiveSupplement,
   type SupplementDef,
 } from './actions'
+import { enqueueWrite, isOnline } from '@/lib/offline/queue'
 
 type Props = {
   supplements: SupplementDef[]
@@ -31,7 +32,30 @@ export function SupplementChecklist({ supplements: initial, takenIds: initialTak
       return next
     })
     startTransition(async () => {
-      await toggleSupplement(id, today, nowTaken)
+      // Offline support: only the "turn ON" path (an insert) can be queued.
+      // Untoggling requires a delete, which the v1 queue doesn't support —
+      // we'll attempt the server call and, if offline, the optimistic UI
+      // still flips locally but won't sync until next online action.
+      const queueIfApplicable = async () => {
+        if (nowTaken) {
+          await enqueueWrite({
+            table: 'supplement_logs',
+            op: 'upsert',
+            conflict: 'user_id,supplement_id,date',
+            payload: { supplement_id: id, date: today },
+            description: 'Supplement taken',
+          })
+        }
+      }
+      if (!isOnline()) {
+        await queueIfApplicable()
+        return
+      }
+      try {
+        await toggleSupplement(id, today, nowTaken)
+      } catch {
+        await queueIfApplicable()
+      }
     })
   }
 

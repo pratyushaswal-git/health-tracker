@@ -5,6 +5,8 @@ import { Scale } from 'lucide-react'
 import { logWeight } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
+import { runWithOfflineFallback } from '@/lib/offline/actions'
+import { todayIST } from '@/lib/date'
 
 export type WeightEntry = { date: string; weight_kg: number }
 
@@ -28,12 +30,24 @@ export function WeightForm({
 
   const [state, formAction, isPending] = useActionState(
     async (prev: typeof initialFormState, formData: FormData) => {
-      const d = String(formData.get('date') ?? today)
+      const d = String(formData.get('date') ?? today) || todayIST()
       const w = Number(formData.get('weight_kg') ?? 0)
       if (d && Number.isFinite(w) && w > 0) {
         addOptimisticEntry({ date: d, weight_kg: w })
       }
-      return await logWeight(prev, formData)
+      return runWithOfflineFallback(
+        logWeight,
+        prev,
+        formData,
+        {
+          table: 'weight_logs',
+          op: 'upsert',
+          conflict: 'user_id,date',
+          payload: { date: d, weight_kg: w },
+          description: `Weight · ${w} kg`,
+        },
+        `Saved ${d} offline`,
+      )
     },
     initialFormState,
   )

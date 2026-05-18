@@ -6,6 +6,8 @@ import { logMeasurements, deleteMeasurements } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
 import { DeleteConfirm } from '../_components/delete-confirm'
+import { runWithOfflineFallback } from '@/lib/offline/actions'
+import { todayIST } from '@/lib/date'
 
 export type MeasurementEntry = {
   date: string
@@ -33,17 +35,30 @@ export function MeasurementsForm({
 
   const [state, formAction, isPending] = useActionState(
     async (prev: typeof initialFormState, formData: FormData) => {
-      const d = String(formData.get('date') ?? today)
+      const d = String(formData.get('date') ?? today) || todayIST()
       const w = formData.get('waist_cm')
       const c = formData.get('chest_cm')
       const a = formData.get('arms_cm')
-      addOptimisticEntry({
+      const payload = {
         date: d,
         waist_cm: w ? Number(w) : null,
         chest_cm: c ? Number(c) : null,
         arms_cm:  a ? Number(a) : null,
-      })
-      return await logMeasurements(prev, formData)
+      }
+      addOptimisticEntry(payload)
+      return runWithOfflineFallback(
+        logMeasurements,
+        prev,
+        formData,
+        {
+          table: 'measurements',
+          op: 'upsert',
+          conflict: 'user_id,date',
+          payload,
+          description: `Measurements · ${d}`,
+        },
+        `Saved ${d} offline`,
+      )
     },
     initialFormState,
   )
