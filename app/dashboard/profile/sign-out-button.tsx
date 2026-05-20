@@ -35,6 +35,21 @@ export function SignOutButton() {
       } catch {
         // ignore — proceed with sign-out regardless
       }
+      // Purge the SW's cached HTML + RSC payloads — they hold this user's
+      // rendered data. Static assets + images are not user-specific, so we
+      // leave those for a fast next load.
+      try {
+        if (typeof caches !== 'undefined') {
+          const keys = await caches.keys()
+          await Promise.all(
+            keys
+              .filter((k) => k.includes('-pages-') || k.includes('-rsc-'))
+              .map((k) => caches.delete(k)),
+          )
+        }
+      } catch {
+        // ignore — sign-out proceeds regardless
+      }
       await signout()
       // signout() redirects to /login, so this line is never reached
     })
