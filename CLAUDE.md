@@ -387,3 +387,18 @@ Verify (in `npm run build && npm start`):
 - Switch back online → pill drains, "Synced" toast, Supabase rows appear.
 
 ### Session 18 — wrapped 2026-05-18
+
+### Session 19 — 2026-05-19
+**Offline fix — RSC requests + chunk pre-caching (Session 18's offline support was broken on the live app).**
+
+Root cause: the SW only handled full-document navigations (`mode: navigate`). Next.js App Router does in-app navigation by fetching **RSC payloads**, which are not `mode: navigate` — they fell through the SW unhandled and failed offline. Tapping any link/BottomNav → error. Plus route-specific JS chunks were never pre-cached, and `Vary` headers silently broke cache matching.
+
+Service worker rewritten → **v5** (`public/sw.js`):
+- [x] **RSC strategy** — detects RSC requests (`RSC: 1` header or `_rsc` query param); network-first, cached under a normalized key (strips volatile `_rsc`). Offline hit → instant client nav; offline miss → `Response.error()` so Next falls back to a hard navigation that `networkFirst` serves from cache.
+- [x] **Chunk pre-caching at install** — `precacheShell()` now fetches each shell page's HTML *and* parses out every `/_next/static/*` JS/CSS URL, warming the static cache. Previously an offline visit to an un-prefetched route loaded HTML but couldn't fetch its JS.
+- [x] **Hardened matching** — `ignoreVary` on all `cache.match` calls (RSC + page responses set `Vary: RSC, Next-Router-State-Tree, …`), `ignoreSearch` fallback, non-GET requests skipped, `cacheFirst` returns `Response.error()` instead of throwing on offline miss.
+- [x] **Sign-out cache purge** (`sign-out-button.tsx`) — deletes `ht-pages-*` + `ht-rsc-*` caches on sign-out so a shared device can't show the previous user's rendered data. Static + image caches kept.
+
+To get the fix on the live app: load online once (v5 installs + precaches), navigate around (warms RSC cache), then offline works. If an old SW is stuck: DevTools → Application → Service Workers → Unregister, reload online.
+
+### Session 19 — wrapped 2026-05-19

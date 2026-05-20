@@ -1,140 +1,219 @@
 // Health Tracker — Service Worker
-// Strategy:
-//   • Static assets (_next/static/**) — cache-first, very long TTL (content-hashed)
-//   • Images                          — stale-while-revalidate
-//   • Navigation (HTML pages)         — network-first (cache used only when offline)
-//   • Supabase / external API calls   — network-only (never cache auth tokens)
 //
-// Note on navigation strategy: stale-while-revalidate would feel faster for
-// repeat visits but would briefly show User A's cached dashboard to User B
-// after a session swap. Keeping network-first preserves correctness for
-// multi-user contexts; cached pages are still served when fully offline.
+// Strategy:
+//   • Static assets (_next/static/**) — cache-first, long TTL (content-hashed)
+//   • Images                          — stale-while-revalidate
+//   • Navigation (HTML documents)     — network-first, cache fallback offline
+//   • RSC payloads (App Router nav)   — network-first, cache fallback offline
+//   • Supabase / API calls            — never intercepted (need live tokens)
+//
+// Why RSC handling matters: Next.js App Router does client-side navigation by
+// fetching an RSC payload for the destination, NOT a full HTML document. Those
+// requests are not `mode: navigate`, so without explicit handling they fall
+// through the SW and fail hard offline — which is what broke offline nav.
+//
+// Multi-user note: navigation + RSC use network-first (not stale-while-
+// revalidate) so an online user always sees fresh data. Cached copies are
+// only served when the network is unavailable. Sign-out additionally purges
+// the page + RSC caches (see sign-out-button.tsx).
 
-const CACHE_VERSION = 'v4'
-const STATIC_CACHE  = `ht-static-${CACHE_VERSION}`
-const PAGES_CACHE   = `ht-pages-${CACHE_VERSION}`
-const IMAGE_CACHE   = `ht-images-${CACHE_VERSION}`
+const CACHE_VERSION = 'v5'
+const STATIC_CACHE = `ht-static-${CACHE_VERSION}`
+const PAGES_CACHE  = `ht-pages-${CACHE_VERSION}`
+const RSC_CACHE    = `ht-rsc-${CACHE_VERSION}`
+const IMAGE_CACHE  = `ht-images-${CACHE_VERSION}`
 
-const ALL_CACHES = [STATIC_CACHE, PAGES_CACHE, IMAGE_CACHE]
+const ALL_CACHES = [STATIC_CACHE, PAGES_CACHE, RSC_CACHE, IMAGE_CACHE]
+
+// App-shell routes pre-cached at install time.
+const SHELL = [
+  '/', '/dashboard', '/login',
+  '/dashboard/water', '/dashboard/meals', '/dashboard/workout',
+  '/dashboard/sleep', '/dashboard/weight',
+  '/dashboard/measurements', '/dashboard/energy',
+  '/dashboard/meditation', '/dashboard/supplements',
+  '/dashboard/analytics', '/dashboard/profile',
+]
 
 // ─── Install ─────────────────────────────────────────────────────────────────
 self.addEventListener('install', (event) => {
-  // Take over immediately without waiting for old SW to be removed
   self.skipWaiting()
-
-  // Pre-cache the app shell. Per-URL with individual catch so one 404 (or
-  // a route the server hasn't rendered yet) doesn't fail the entire install.
-  const SHELL = [
-    '/', '/dashboard', '/login',
-    '/dashboard/water', '/dashboard/meals', '/dashboard/workout',
-    '/dashboard/sleep', '/dashboard/weight',
-    '/dashboard/measurements', '/dashboard/energy',
-    '/dashboard/meditation', '/dashboard/supplements',
-    '/dashboard/analytics', '/dashboard/profile',
-  ]
-  event.waitUntil(
-    caches.open(PAGES_CACHE).then((cache) =>
-      Promise.all(
-        SHELL.map((url) =>
-          fetch(url)
-            .then((response) => {
-              if (response && response.ok) return cache.put(url, response)
-            })
-            .catch(() => { /* ignore — first real visit will cache it */ })
-        )
-      )
-    )
-  )
+  event.waitUntil(precacheShell())
 })
+
+/**
+ * Fetch each shell page, cache the HTML, AND parse the HTML for the
+ * `/_next/static/*` JS+CSS it references so those chunks are cached too.
+ * Without this step an offline visit to an un-prefetched route would load
+ * cached HTML but fail to fetch its JS — leaving a broken page.
+ */
+async function precacheShell() {
+  const pagesCache = await caches.open(PAGES_CACHE)
+  const staticCache = await caches.open(STATIC_CACHE)
+
+  await Promise.all(
+    SHELL.map(async (url) => {
+      try {
+        const res = await fetch(url, { credentials: 'same-origin' })
+        if (!res || !res.ok) return
+        const htmlClone = res.clone()
+        await pagesCache.put(url, res)
+
+        // Warm the static cache with every chunk this page references.
+        const html = await htmlClone.text()
+        const assets = extractStaticAssets(html)
+        await Promise.all(
+          assets.map(async (asset) => {
+            try {
+              if (await staticCache.match(asset)) return
+              const aRes = await fetch(asset)
+              if (aRes && aRes.ok) await staticCache.put(asset, aRes)
+            } catch { /* ignore single asset failure */ }
+          })
+        )
+      } catch { /* ignore — first real visit will cache this route */ }
+    })
+  )
+}
+
+/** Pull every /_next/static/* URL out of src="" / href="" attributes. */
+function extractStaticAssets(html) {
+  const urls = new Set()
+  const re = /(?:src|href)="(\/_next\/static\/[^"]+)"/g
+  let m
+  while ((m = re.exec(html)) !== null) urls.add(m[1])
+  return [...urls]
+}
 
 // ─── Activate ────────────────────────────────────────────────────────────────
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => !ALL_CACHES.includes(key))
-          .map((key) => caches.delete(key))
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => !ALL_CACHES.includes(k)).map((k) => caches.delete(k))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   )
 })
 
 // ─── Fetch ───────────────────────────────────────────────────────────────────
 self.addEventListener('fetch', (event) => {
   const { request } = event
+
+  // Only ever touch GET requests.
+  if (request.method !== 'GET') return
+
   const url = new URL(request.url)
 
-  // Only handle same-origin + https requests
+  // Same-origin only — Supabase/auth calls go straight to the network.
   if (url.origin !== self.location.origin) return
-
-  // Never intercept Supabase/API calls — they need live auth tokens
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) return
 
-  // Next.js static assets: content-hashed → cache forever (cache-first)
+  // Static assets: content-hashed → cache-first.
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(cacheFirst(request, STATIC_CACHE))
     return
   }
 
-  // Images: stale-while-revalidate
-  if (
-    request.destination === 'image' ||
-    url.pathname.startsWith('/_next/image')
-  ) {
+  // Images: stale-while-revalidate.
+  if (request.destination === 'image' || url.pathname.startsWith('/_next/image')) {
     event.respondWith(staleWhileRevalidate(request, IMAGE_CACHE))
     return
   }
 
-  // Navigation (HTML): network-first, cached fallback only when offline.
-  // See comment block at the top for why we don't use stale-while-revalidate.
+  // RSC payloads — App Router client-side navigation. Detected by the `RSC`
+  // header or the `_rsc` cache-buster query param.
+  if (request.headers.get('RSC') === '1' || url.searchParams.has('_rsc')) {
+    event.respondWith(rscStrategy(request, url))
+    return
+  }
+
+  // Full-document navigation.
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request, PAGES_CACHE))
     return
   }
 })
 
+// ─── Strategies ──────────────────────────────────────────────────────────────
+
+/** Stable cache key for an RSC request — strip the volatile `_rsc` param. */
+function rscKey(url) {
+  const u = new URL(url)
+  u.searchParams.delete('_rsc')
+  return u.origin + u.pathname + u.search
+}
+
+/**
+ * RSC: network-first, fall back to a cached payload. If nothing is cached we
+ * return a network error — Next.js reacts by performing a hard navigation,
+ * which `networkFirst` then serves from the pages cache.
+ */
+async function rscStrategy(request, url) {
+  const cache = await caches.open(RSC_CACHE)
+  const key = rscKey(url)
+  try {
+    const response = await fetch(request)
+    if (response && response.ok) cache.put(key, response.clone())
+    return response
+  } catch {
+    const cached = await cache.match(key, { ignoreVary: true, ignoreSearch: true })
+    if (cached) return cached
+    return Response.error()
+  }
+}
+
+/** Navigation: network-first, cached fallback chain when offline. */
 async function networkFirst(request, cacheName) {
   const cache = await caches.open(cacheName)
   try {
     const response = await fetch(request)
-    if (response.ok) cache.put(request, response.clone())
+    if (response && response.ok) cache.put(request, response.clone())
     return response
   } catch {
-    // Offline — exact match → /dashboard → home → bare message.
-    const cached = await cache.match(request)
-    if (cached) return cached
-    const dashboard = await cache.match('/dashboard')
+    const exact = await cache.match(request, { ignoreVary: true })
+    if (exact) return exact
+    const ignoreSearch = await cache.match(request, { ignoreVary: true, ignoreSearch: true })
+    if (ignoreSearch) return ignoreSearch
+    const dashboard = await cache.match('/dashboard', { ignoreVary: true })
     if (dashboard) return dashboard
-    const home = await cache.match('/')
+    const home = await cache.match('/', { ignoreVary: true })
     if (home) return home
-    return new Response(
-      '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Health Tracker</title><style>body{background:#0a0a0a;color:#f0f0f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px}h1{font-size:24px;margin:0 0 8px}p{color:#888;margin:0}</style></head><body><div><h1>Offline</h1><p>Open the app while connected, then try again.</p></div></body></html>',
-      { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
-    )
+    return offlineResponse()
   }
 }
 
-// ─── Strategies ──────────────────────────────────────────────────────────────
-
 async function cacheFirst(request, cacheName) {
-  const cached = await caches.match(request)
+  const cache = await caches.open(cacheName)
+  const cached = await cache.match(request, { ignoreVary: true })
   if (cached) return cached
-  const response = await fetch(request)
-  if (response.ok) {
-    const cache = await caches.open(cacheName)
-    cache.put(request, response.clone())
+  try {
+    const response = await fetch(request)
+    if (response && response.ok) cache.put(request, response.clone())
+    return response
+  } catch {
+    // A hashed chunk that was never cached can't be recovered offline.
+    return Response.error()
   }
-  return response
 }
 
 async function staleWhileRevalidate(request, cacheName) {
   const cache = await caches.open(cacheName)
-  const cached = await cache.match(request)
-  const networkPromise = fetch(request).then((response) => {
-    if (response.ok) cache.put(request, response.clone())
-    return response
-  }).catch(() => null)
-  return cached || await networkPromise
+  const cached = await cache.match(request, { ignoreVary: true })
+  const networkPromise = fetch(request)
+    .then((response) => {
+      if (response && response.ok) cache.put(request, response.clone())
+      return response
+    })
+    .catch(() => null)
+  return cached || (await networkPromise) || Response.error()
 }
 
+function offlineResponse() {
+  return new Response(
+    '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Health Tracker</title><style>body{background:#0a0a0a;color:#f0f0f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px}h1{font-size:24px;margin:0 0 8px}p{color:#888;margin:0}</style></head><body><div><h1>Offline</h1><p>Open the app while connected, then try again.</p></div></body></html>',
+    { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+  )
+}
