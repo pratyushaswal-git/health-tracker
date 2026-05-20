@@ -402,3 +402,16 @@ Service worker rewritten → **v5** (`public/sw.js`):
 To get the fix on the live app: load online once (v5 installs + precaches), navigate around (warms RSC cache), then offline works. If an old SW is stuck: DevTools → Application → Service Workers → Unregister, reload online.
 
 ### Session 19 — wrapped 2026-05-19
+
+### Session 20 — 2026-05-19
+**Offline fix round 2 — pre-cache RSC payloads (Session 19 still left "only dashboard opens").**
+
+Root cause of the remaining bug: v5's `precacheShell()` cached HTML but NOT the RSC payloads. In-app navigation needs an RSC payload; with the RSC cache empty, every offline in-app navigation hit `rscStrategy` → miss → `Response.error()` → the navigation silently aborted, stranding the user on whichever page loaded first (the dashboard).
+
+- [x] **`precacheShell()` now caches three things per shell route** — the HTML document, the **RSC payload** (fetched with the `RSC: 1` header), and the `/_next/static/*` chunks. The RSC pre-cache is the fix.
+- [x] **`rscKey()` accepts relative URLs** — added a base (`self.location.origin`) so `precacheShell` can key RSC entries the same way runtime RSC requests are looked up.
+- [x] **`scripts/test-sw.mjs`** (`npm run test:sw`) — a mocked-SW behavioural test: stubs `caches`/`fetch`/`self`, loads the real `public/sw.js`, runs install against a fake server, then fires offline fetch events and asserts correct responses. 18 cases, all passing — covers HTML+RSC+chunk pre-cache coverage, offline full-page nav, **offline RSC nav** (the regression), `ignoreSearch` resolution, fallback chain, and stale-cache cleanup on activate.
+
+`CACHE_VERSION` bumped `v5 → v6` — guarantees a clean slate (activate purges the partially-populated v5 caches) rather than reusing them. (Reminder for future sessions: bump `CACHE_VERSION` whenever `sw.js` logic changes.)
+
+### Session 20 — wrapped 2026-05-19
