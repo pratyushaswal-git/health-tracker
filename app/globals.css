@@ -45,6 +45,28 @@ html, body {
   animation: goal-glow 1.6s ease-out 0.45s 2;
 }
 
+/* ---- Shimmer skeleton --------------------------------------------------- */
+/* Used by CardSkeleton and page loading.tsx files instead of flat pulse. */
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+.animate-shimmer {
+  background: linear-gradient(90deg, #141414 0%, #222222 50%, #141414 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* ---- Confetti burst on celebration banner ------------------------------- */
+@keyframes confetti-fall {
+  0%   { transform: translateY(0)    rotate(0deg)   scale(1);   opacity: 1; }
+  60%  { opacity: 1; }
+  100% { transform: translateY(80px) rotate(540deg) scale(0.4); opacity: 0; }
+}
+.animate-confetti-fall {
+  animation: confetti-fall 1.0s ease-in both;
+}
+
 /* ---- Accessibility: honor reduced-motion ------------------------------- */
 /* Users who set "reduce motion" at the OS level get near-instant transitions
    instead of the spring/bounce/pulse animations. Also a battery win. */

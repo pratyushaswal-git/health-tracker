@@ -5,6 +5,7 @@ import { Play, Pause, Square, Check } from 'lucide-react'
 import { logTimerSession } from './actions'
 import { enqueueWrite, isOnline } from '@/lib/offline/queue'
 import { todayIST } from '@/lib/date'
+import { success } from '@/lib/haptics'
 
 const PRESETS = [3, 5, 10, 15, 20] as const
 
@@ -73,6 +74,7 @@ export function MeditationTimer() {
 
   function finish() {
     setStatus('finished')
+    success() // two-pulse haptic on session complete
     // Try a gentle audio cue (no-op if blocked)
     try {
       const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()

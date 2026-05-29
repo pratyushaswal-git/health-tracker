@@ -7,6 +7,7 @@ import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
 import { runWithOfflineFallback } from '@/lib/offline/actions'
 import { todayIST } from '@/lib/date'
+import { tap } from '@/lib/haptics'
 
 const LEVELS = [
   { value: 'high',   label: 'High',   icon: Zap },
@@ -56,7 +57,8 @@ export function EnergyForm({ current }: { current: string | null }) {
               name="level"
               value={value}
               disabled={isPending}
-              className={`flex flex-col items-center gap-2 py-4 rounded-md border transition-colors disabled:opacity-60 ${
+              onClick={() => tap()}
+              className={`flex flex-col items-center gap-2 py-4 rounded-md border transition-colors active:scale-95 disabled:opacity-60 ${
                 isSelected
                   ? 'bg-accent text-bg border-accent font-semibold'
                   : 'bg-bg border-border hover:border-accent'

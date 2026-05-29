@@ -5,6 +5,7 @@ import { Droplet, Trophy } from 'lucide-react'
 import { setGlasses } from './actions'
 import { enqueueWrite, isOnline } from '@/lib/offline/queue'
 import { todayIST } from '@/lib/date'
+import { tap } from '@/lib/haptics'
 
 export function WaterGrid({
   initialCount,
@@ -49,6 +50,7 @@ export function WaterGrid({
     const tapped = index + 1
     const next = count === tapped ? tapped - 1 : tapped
 
+    tap() // tactile feedback on every glass tap
     // Pop animation on tapped glass
     setPoppedIdx(index)
     setTimeout(() => setPoppedIdx((p) => (p === index ? null : p)), 500)

@@ -9,6 +9,7 @@ import {
   type SupplementDef,
 } from './actions'
 import { enqueueWrite, isOnline } from '@/lib/offline/queue'
+import { tap } from '@/lib/haptics'
 
 type Props = {
   supplements: SupplementDef[]
@@ -25,6 +26,7 @@ export function SupplementChecklist({ supplements: initial, takenIds: initialTak
   const [pending, startTransition] = useTransition()
 
   function handleToggle(id: string) {
+    tap() // tactile feedback on every supplement toggle
     const nowTaken = !taken.has(id)
     setTaken((prev) => {
       const next = new Set(prev)

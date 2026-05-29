@@ -7,6 +7,7 @@ import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
 import { runWithOfflineFallback } from '@/lib/offline/actions'
 import { todayIST } from '@/lib/date'
+import { tap } from '@/lib/haptics'
 
 const WORKOUT_TYPES = [
   'strength', 'yoga', 'cardio', 'hiit', 'walk-run', 'mobility', 'striking', 'rest',
@@ -89,7 +90,8 @@ export function WorkoutForm() {
       <button
         type="submit"
         disabled={isPending}
-        className="w-full bg-accent text-bg font-semibold rounded-md py-2.5 hover:opacity-90 transition-opacity disabled:opacity-60 flex items-center justify-center gap-1.5"
+        onClick={() => tap()}
+        className="w-full bg-accent text-bg font-semibold rounded-md py-2.5 hover:opacity-90 transition-all active:scale-95 disabled:opacity-60 flex items-center justify-center gap-1.5"
       >
         {isPending
           ? <span className="h-4 w-4 rounded-full border-2 border-bg/30 border-t-bg animate-spin" />

@@ -1,5 +1,5 @@
 function Sk({ className }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-surface ${className ?? ''}`} />
+  return <div className={`animate-shimmer rounded border border-border ${className ?? ''}`} />
 }
 
 export default function DashboardLoading() {

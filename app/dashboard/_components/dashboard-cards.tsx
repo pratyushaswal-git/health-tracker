@@ -1,18 +1,19 @@
 import Link from 'next/link'
 import { Droplet, Flame, Dumbbell, Moon, Scale, Ruler, Zap, Brain, Pill } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { CountUp } from './count-up'
 
 // ---- Skeleton shown by each Suspense boundary while data loads --------------
 
 export function CardSkeleton() {
   return (
-    <div className="rounded-xl min-h-[110px] bg-surface border border-border animate-pulse" />
+    <div className="rounded-xl min-h-[110px] border border-border animate-shimmer" />
   )
 }
 
 export function WideCardSkeleton() {
   return (
-    <div className="col-span-2 rounded-xl min-h-[110px] bg-surface border border-border animate-pulse" />
+    <div className="col-span-2 rounded-xl min-h-[110px] border border-border animate-shimmer" />
   )
 }
 
@@ -32,7 +33,7 @@ type CardUIProps = {
 function CardUI({ label, icon: Icon, value, unit, href, progress, complete, overTarget }: CardUIProps) {
   const inner = (
     <div
-      className={`rounded-xl p-4 min-h-[110px] flex flex-col justify-between border transition-colors ${
+      className={`rounded-xl p-4 min-h-[110px] flex flex-col justify-between border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_24px_rgba(0,0,0,0.45)] ${
         overTarget
           ? 'bg-red-500/5 border-red-500/50 hover:border-red-500'
           : complete
@@ -57,7 +58,7 @@ function CardUI({ label, icon: Icon, value, unit, href, progress, complete, over
       </div>
       <div>
         <div>
-          <span className="font-mono text-3xl font-bold leading-none">{value}</span>
+          <CountUp value={value} className="font-mono text-3xl font-bold leading-none" />
           <span className="text-xs text-fg-muted ml-2">{unit}</span>
         </div>
         {progress !== undefined && (
