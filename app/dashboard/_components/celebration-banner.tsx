@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { CelebrationClient } from './celebration-client'
 
 /**
  * Server component — renders a celebratory line below the dashboard cards
@@ -109,13 +110,15 @@ export async function CelebrationBanner({
   if (!allDone) return null
 
   return (
-    <div className="mt-8 rounded-xl border border-accent/40 bg-accent/10 px-5 py-4 text-center">
-      <p className="text-sm font-semibold text-accent tracking-wide">
-        🔥 All in for today. Well done.
-      </p>
-      <p className="mt-1 text-xs text-fg-muted">
-        Every daily check-in complete. See you tomorrow.
-      </p>
-    </div>
+    <CelebrationClient>
+      <div className="mt-8 rounded-xl border border-accent/40 bg-accent/10 px-5 py-4 text-center animate-celebrate animate-goal-glow">
+        <p className="text-sm font-semibold text-accent tracking-wide">
+          🔥 All in for today. Well done.
+        </p>
+        <p className="mt-1 text-xs text-fg-muted">
+          Every daily check-in complete. See you tomorrow.
+        </p>
+      </div>
+    </CelebrationClient>
   )
 }
