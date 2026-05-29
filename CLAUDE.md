@@ -433,3 +433,19 @@ Session A — Reliability foundation (this session):
 - [x] Build verified clean.
 
 Remaining roadmap (one per session): B — Delight (haptics, confetti, shimmer skeletons, count-up, card depth); C — Speed (optimistic list inserts, parallelize dashboard profile+cards, prefetch); D — Streaks & insights; E — Reminders & web push; F — Account essentials (forgot-password, change email, data export, backdate logs).
+
+### Session 21 — wrapped 2026-05-29
+
+### Session 22 — 2026-05-30
+**Session B — Delight & micro-interactions.**
+
+- [x] **`lib/haptics.ts`** — `tap()` + `success()` wrappers around `navigator.vibrate()`, guarded for iOS/unsupported browsers and `prefers-reduced-motion`.
+- [x] **Haptics wired** into: water glass tap, supplement toggle, energy level pick, sleep submit, workout submit, meditation timer finish (`success()` pulse).
+- [x] **`count-up.tsx`** — `<CountUp>` client component animates numeric dashboard values from 0 → target on mount (700ms ease-out cubic); non-numeric values ("—", "High") render instantly; respects `prefers-reduced-motion`. Wired into all 8 dashboard card values.
+- [x] **Shimmer skeletons** — replaced flat `animate-pulse` in `CardSkeleton`, `WideCardSkeleton`, and `dashboard/loading.tsx` with a left-to-right gradient shimmer (`@keyframes shimmer` in `globals.css`).
+- [x] **`celebration-client.tsx`** — client wrapper fires a 12-piece CSS confetti burst once per day (localStorage flag keyed by IST date), skipped on `prefers-reduced-motion`. `CelebrationBanner` now wrapped in it; banner gains `animate-celebrate + animate-goal-glow` spring entrance.
+- [x] **Card press depth** — dashboard cards gain `hover:-translate-y-0.5` + drop shadow lift; energy/sleep/workout submit buttons gain `active:scale-95`.
+- [x] `globals.css`: `shimmer` + `confetti-fall` keyframes added.
+- [x] Build clean, pushed.
+
+### Session 22 — wrapped 2026-05-30
