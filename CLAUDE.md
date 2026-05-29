@@ -449,3 +449,22 @@ Remaining roadmap (one per session): B — Delight (haptics, confetti, shimmer s
 - [x] Build clean, pushed.
 
 ### Session 22 — wrapped 2026-05-30
+
+### Session 23 — 2026-05-30
+**Session C — Speed & perceived performance.**
+
+Dashboard streaming:
+- [x] **Cached `getUser()`** (`lib/supabase/server.ts`) — `React.cache()` wrapper so layout + page + every card share ONE auth round-trip per render.
+- [x] **Cached `getDashboardProfile()`** (`_components/get-profile.ts`) — the greeting, `WaterCard`, `CaloriesCard` and `CelebrationBanner` all read the profile through this; deduped to a single query per render.
+- [x] **Streamed shell** (`page.tsx`) — greeting + onboarding gate moved into a Suspense'd `<Greeting>`; the card grid now paints immediately instead of blocking on the profile fetch. `WaterCard`/`CaloriesCard`/`CelebrationBanner` self-fetch their targets via the cached profile, in parallel with their own data query (target props dropped).
+
+Optimistic list inserts (deferred since Session 14):
+- [x] **Workout** — `workout-today.tsx` client wrapper holds today's list as `useOptimistic`; `WorkoutForm` gained an `onOptimisticAdd` callback and prepends a dimmed row (spinner, no delete) instantly on submit, replaced when the server revalidates.
+- [x] **Meals** — `meals-today.tsx` same pattern; `AddMealForm` appends an optimistic row. Calorie/macro/micro totals stay server-computed (optimistic row only carries calories) and reconcile on revalidation. `page.tsx` normalises the nested-relation shape into `MealRow` before passing down.
+
+Misc:
+- [x] **Prefetch audit** — dashboard cards + `BottomNav` already use default `<Link>` prefetch; analytics CTA intentionally keeps `prefetch={false}`. Nothing disabled inappropriately — no change needed.
+- [x] **Fonts** (`layout.tsx`) — explicit `display: 'swap'` on both Geist fonts (matches next/font default; documents intent, guarantees no FOIT). Header icon already preloaded via `next/image priority`.
+- [x] Build clean, pushed.
+
+### Session 23 — wrapped 2026-05-30
