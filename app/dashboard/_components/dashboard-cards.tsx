@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Droplet, Flame, Dumbbell, Moon, Scale, Ruler, Zap, Brain, Pill } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { CountUp } from './count-up'
+import { getDashboardProfile } from './get-profile'
 
 // ---- Skeleton shown by each Suspense boundary while data loads --------------
 
@@ -89,18 +90,24 @@ function CardUI({ label, icon: Icon, value, unit, href, progress, complete, over
 // ---- Individual async card components ---------------------------------------
 
 export async function WaterCard({
-  userId, today, waterTarget,
+  userId, today,
 }: {
-  userId: string; today: string; waterTarget: number
+  userId: string; today: string
 }) {
   const supabase = await createClient()
-  const { data: water } = await supabase
-    .from('water_logs')
-    .select('glasses_count')
-    .eq('user_id', userId)
-    .eq('date', today)
-    .maybeSingle()
+  // Profile (for the target) + today's water run in parallel; the profile
+  // query is deduped via cache() with the other cards that need it.
+  const [profile, { data: water }] = await Promise.all([
+    getDashboardProfile(userId),
+    supabase
+      .from('water_logs')
+      .select('glasses_count')
+      .eq('user_id', userId)
+      .eq('date', today)
+      .maybeSingle(),
+  ])
 
+  const waterTarget = profile?.daily_water_glasses_target ?? 16
   const count = water?.glasses_count ?? 0
   return (
     <CardUI
@@ -116,17 +123,21 @@ export async function WaterCard({
 }
 
 export async function CaloriesCard({
-  userId, today, calorieTarget,
+  userId, today,
 }: {
-  userId: string; today: string; calorieTarget: number
+  userId: string; today: string
 }) {
   const supabase = await createClient()
-  const { data: meals } = await supabase
-    .from('meals')
-    .select('calories')
-    .eq('user_id', userId)
-    .eq('date', today)
+  const [profile, { data: meals }] = await Promise.all([
+    getDashboardProfile(userId),
+    supabase
+      .from('meals')
+      .select('calories')
+      .eq('user_id', userId)
+      .eq('date', today),
+  ])
 
+  const calorieTarget = profile?.daily_calorie_target ?? 2290
   const total = (meals ?? []).reduce((sum, m) => sum + Number(m.calories ?? 0), 0)
   const over = total > calorieTarget
   return (

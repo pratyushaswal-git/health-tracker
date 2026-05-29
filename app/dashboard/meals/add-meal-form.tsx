@@ -4,11 +4,12 @@ import { useActionState, useEffect, useMemo, useState } from 'react'
 import { Plus, Search, X } from 'lucide-react'
 import { addMeal } from './actions'
 import type { SimpleFood } from './foods-actions'
-import { initialFormState } from '../_components/form-state'
+import { initialFormState, type FormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
 import { NewFoodPanel } from './new-food-panel'
+import type { MealRow } from './meals-today'
 
-type Food = {
+export type Food = {
   id: string
   name: string
   brand: string | null
@@ -24,8 +25,33 @@ function foodMatches(f: Food, q: string): boolean {
   return q.split(/\s+/).filter(Boolean).every((word) => haystack.includes(word))
 }
 
-export function AddMealForm({ foods: initialFoods }: { foods: Food[] }) {
-  const [state, formAction, isPending] = useActionState(addMeal, initialFormState)
+export function AddMealForm({
+  foods: initialFoods,
+  onOptimisticAdd,
+}: {
+  foods: Food[]
+  onOptimisticAdd?: (row: MealRow) => void
+}) {
+  const [state, formAction, isPending] = useActionState(
+    async (prev: FormState, formData: FormData) => {
+      // Optimistically insert the row before the server enriches + persists it.
+      // (Meals stay online-only — no offline queue — because the server
+      // recomputes macros/micros from the foods table on insert.)
+      if (selected && onOptimisticAdd) {
+        const mult = Number(servings) || 0
+        onOptimisticAdd({
+          id: `optimistic-${crypto.randomUUID()}`,
+          meal_type: mealType,
+          serving_multiplier: mult,
+          calories: selected.calories * mult,
+          foods: { name: selected.name, brand: selected.brand },
+          optimistic: true,
+        })
+      }
+      return addMeal(prev, formData)
+    },
+    initialFormState,
+  )
   // Locally-mirrored food list so a freshly-created food appears immediately
   // without waiting for the page revalidation round-trip.
   const [foods, setFoods] = useState<Food[]>(initialFoods)

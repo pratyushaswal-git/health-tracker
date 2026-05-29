@@ -1,8 +1,9 @@
 import { Suspense } from 'react'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { getUser } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
+import { getDashboardProfile } from './_components/get-profile'
 import {
   WaterCard, CaloriesCard, WorkoutCard, SleepCard,
   EnergyCard, MeditationCard,
@@ -10,27 +11,21 @@ import {
 } from './_components/dashboard-cards'
 import { CelebrationBanner } from './_components/celebration-banner'
 
+// Streams the greeting once the profile query resolves. Also owns the
+// onboarding gate — kept here (rather than blocking the whole page) so the
+// card grid shell paints immediately instead of waiting on the profile fetch.
+async function Greeting({ userId }: { userId: string }) {
+  const profile = await getDashboardProfile(userId)
+  if (profile?.setup_complete === false) redirect('/onboarding')
+  const name = profile?.name ?? 'there'
+  return <h1 className="text-3xl font-bold tracking-tight">Hey, {name}.</h1>
+}
+
 export default async function DashboardPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getUser()
   if (!user) redirect('/login')
 
   const today = todayIST()
-
-  // Profile is awaited eagerly — needed for the onboarding redirect and the
-  // greeting header. It's a fast single-row lookup so this doesn't delay
-  // the page shell. All 8 card fetches then run in parallel behind Suspense.
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('name, daily_calorie_target, daily_water_glasses_target, setup_complete')
-    .eq('id', user.id)
-    .single()
-
-  if (profile?.setup_complete === false) redirect('/onboarding')
-
-  const waterTarget = profile?.daily_water_glasses_target ?? 16
-  const calorieTarget = profile?.daily_calorie_target ?? 2290
-  const greetingName = profile?.name ?? user.email?.split('@')[0] ?? 'there'
   const todayLabel = new Date().toLocaleDateString('en-IN', {
     weekday: 'long',
     day: 'numeric',
@@ -52,7 +47,11 @@ export default async function DashboardPage() {
           />
           <div>
             <p className="text-xs uppercase tracking-widest text-fg-muted mb-1">{todayLabel}</p>
-            <h1 className="text-3xl font-bold tracking-tight">Hey, {greetingName}.</h1>
+            <Suspense
+              fallback={<div className="h-9 w-44 rounded-md animate-shimmer" />}
+            >
+              <Greeting userId={user.id} />
+            </Suspense>
           </div>
         </header>
 
@@ -60,11 +59,11 @@ export default async function DashboardPage() {
           {/* Water spans full width */}
           <div className="col-span-2">
             <Suspense fallback={<WideCardSkeleton />}>
-              <WaterCard userId={user.id} today={today} waterTarget={waterTarget} />
+              <WaterCard userId={user.id} today={today} />
             </Suspense>
           </div>
           <Suspense fallback={<CardSkeleton />}>
-            <CaloriesCard userId={user.id} today={today} calorieTarget={calorieTarget} />
+            <CaloriesCard userId={user.id} today={today} />
           </Suspense>
           <Suspense fallback={<CardSkeleton />}>
             <WorkoutCard userId={user.id} today={today} />
@@ -84,11 +83,7 @@ export default async function DashboardPage() {
         </section>
 
         <Suspense fallback={null}>
-          <CelebrationBanner
-            userId={user.id}
-            today={today}
-            waterTarget={waterTarget}
-          />
+          <CelebrationBanner userId={user.id} today={today} />
         </Suspense>
       </div>
     </main>
