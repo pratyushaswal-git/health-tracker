@@ -44,3 +44,17 @@ html, body {
 .animate-goal-glow {
   animation: goal-glow 1.6s ease-out 0.45s 2;
 }
+
+/* ---- Accessibility: honor reduced-motion ------------------------------- */
+/* Users who set "reduce motion" at the OS level get near-instant transitions
+   instead of the spring/bounce/pulse animations. Also a battery win. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

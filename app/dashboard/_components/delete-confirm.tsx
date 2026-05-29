@@ -23,6 +23,7 @@ export function DeleteConfirm({
   iconOnly?: boolean
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -32,7 +33,12 @@ export function DeleteConfirm({
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
+    if (open && !dialog.open) {
+      dialog.showModal()
+      // Land focus on the safe (Cancel) action rather than the destructive
+      // Delete button, so an accidental Enter doesn't delete anything.
+      cancelRef.current?.focus()
+    }
     if (!open && dialog.open) dialog.close()
   }, [open])
 
@@ -110,10 +116,11 @@ export function DeleteConfirm({
 
           <div className="flex gap-3 pt-1">
             <button
+              ref={cancelRef}
               type="button"
               onClick={close}
               disabled={isPending}
-              className="flex-1 bg-bg border border-border hover:border-fg-muted rounded-md py-2.5 font-medium transition-colors disabled:opacity-60"
+              className="flex-1 bg-bg border border-border hover:border-fg-muted rounded-md py-2.5 font-medium transition-colors disabled:opacity-60 focus:outline-none focus:border-accent"
             >
               Cancel
             </button>
@@ -126,6 +133,10 @@ export function DeleteConfirm({
               {isPending ? 'Deleting…' : 'Delete'}
             </button>
           </div>
+
+          <p className="text-center text-[11px] text-fg-muted">
+            Press <kbd className="font-mono">Esc</kbd> to cancel
+          </p>
         </div>
       </dialog>
     </>

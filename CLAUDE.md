@@ -415,3 +415,21 @@ Root cause of the remaining bug: v5's `precacheShell()` cached HTML but NOT the 
 `CACHE_VERSION` bumped `v5 → v6` — guarantees a clean slate (activate purges the partially-populated v5 caches) rather than reusing them. (Reminder for future sessions: bump `CACHE_VERSION` whenever `sw.js` logic changes.)
 
 ### Session 20 — wrapped 2026-05-19
+
+### Session 21 — 2026-05-29
+**Supabase region migration + polish roadmap kickoff (Session A — Reliability foundation).**
+
+Infra:
+- [x] **Supabase moved to `ap-south-1` (Mumbai)** — region is immutable, so migrated to a fresh project (`ohjoufebiuxdgsczquuf`); re-ran all 8 migrations clean (no data carried over, by choice). Old Seoul project (`prdkdbzajakobyoqbasm`) to be deleted. Now co-located with Vercel `bom1`. `.env.local` + Vercel env vars updated. Memory `reference_supabase.md` updated. (DB password was pasted in chat — flagged for rotation.)
+
+Polish roadmap (plan at `~/.claude/plans/plan-for-making-this-ticklish-harbor.md`, 6 sessions A–F).
+User priorities — Delight + Reliability + Speed, plus Streaks/Insights, Reminders/Push, Account essentials.
+
+Session A — Reliability foundation (this session):
+- [x] **Error boundaries** — `app/error.tsx` (route-level), `app/dashboard/error.tsx` (renders inside dashboard layout so BottomNav stays usable), `app/global-error.tsx` (inline-styled, replaces root layout). Replaces blank-screen crashes with styled "Try again" / "Back to dashboard" fallbacks.
+- [x] **`app/not-found.tsx`** — styled 404 with dashboard link (now prerenders as `/_not-found`).
+- [x] **Reduced-motion support** — `@media (prefers-reduced-motion: reduce)` block in `globals.css` neutralizes all animations/transitions globally.
+- [x] **Dialog focus management** — `delete-confirm.tsx` focuses Cancel on open (accidental Enter won't delete), Cancel has a visible focus ring, "Esc to cancel" hint added.
+- [x] Build verified clean.
+
+Remaining roadmap (one per session): B — Delight (haptics, confetti, shimmer skeletons, count-up, card depth); C — Speed (optimistic list inserts, parallelize dashboard profile+cards, prefetch); D — Streaks & insights; E — Reminders & web push; F — Account essentials (forgot-password, change email, data export, backdate logs).
