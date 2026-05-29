@@ -2,9 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
 import { TrackerHeader } from '../_components/tracker-header'
-import { DeleteConfirm } from '../_components/delete-confirm'
-import { AddMealForm } from './add-meal-form'
-import { deleteMeal } from './actions'
+import { MealsToday, type MealRow } from './meals-today'
 import { getFoods } from './foods-actions'
 
 export default async function MealsPage() {
@@ -36,6 +34,19 @@ export default async function MealsPage() {
       .order('time', { ascending: true }),
     getFoods(),
   ])
+
+  // Normalise the Supabase nested-relation shape (foods may come back as an
+  // array or a single object) into the flat MealRow the client list expects.
+  const initialMeals: MealRow[] = (meals ?? []).map((m) => {
+    const food = Array.isArray(m.foods) ? m.foods[0] : m.foods
+    return {
+      id: m.id,
+      meal_type: m.meal_type,
+      serving_multiplier: Number(m.serving_multiplier),
+      calories: Number(m.calories),
+      foods: food ? { name: food.name, brand: food.brand } : null,
+    }
+  })
 
   const totals = (meals ?? []).reduce(
     (acc, m) => ({
@@ -121,40 +132,7 @@ export default async function MealsPage() {
           </div>
         </section>
 
-        <AddMealForm foods={foods} />
-
-        <section className="space-y-2">
-          <h2 className="text-xs uppercase tracking-widest text-fg-muted">Today's meals</h2>
-          {(meals ?? []).length === 0 ? (
-            <p className="text-sm text-fg-muted py-4 text-center">Nothing logged yet.</p>
-          ) : (
-            <ul className="space-y-2">
-              {meals!.map((m) => {
-                const food = Array.isArray(m.foods) ? m.foods[0] : m.foods
-                return (
-                  <li
-                    key={m.id}
-                    className="bg-surface border border-border rounded-lg p-3 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm truncate">
-                        {food?.brand ? `${food.brand} — ` : ''}{food?.name ?? 'Unknown'}
-                      </p>
-                      <p className="text-xs text-fg-muted capitalize">
-                        {m.meal_type} · {m.serving_multiplier}× · {Math.round(Number(m.calories))} kcal
-                      </p>
-                    </div>
-                    <DeleteConfirm
-                      title="Delete meal?"
-                      description={`Remove ${food?.name ?? 'this meal'} (${Math.round(Number(m.calories))} kcal) from today's log.`}
-                      onConfirm={deleteMeal.bind(null, m.id)}
-                    />
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
+        <MealsToday foods={foods} initialMeals={initialMeals} />
       </div>
     </main>
   )

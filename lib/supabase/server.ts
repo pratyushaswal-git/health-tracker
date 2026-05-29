@@ -30,3 +30,14 @@ export const createClient = cache(async () => {
     },
   )
 })
+
+// Wrapped with React cache() so layout + page + every card that needs the
+// authenticated user share ONE getUser() call per request render, rather than
+// each paying a round-trip to the auth server.
+export const getUser = cache(async () => {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  return user
+})

@@ -8,12 +8,17 @@ import { SavedToast } from '../_components/saved-toast'
 import { runWithOfflineFallback } from '@/lib/offline/actions'
 import { todayIST } from '@/lib/date'
 import { tap } from '@/lib/haptics'
+import type { WorkoutRow } from './workout-today'
 
 const WORKOUT_TYPES = [
   'strength', 'yoga', 'cardio', 'hiit', 'walk-run', 'mobility', 'striking', 'rest',
 ] as const
 
-export function WorkoutForm() {
+export function WorkoutForm({
+  onOptimisticAdd,
+}: {
+  onOptimisticAdd?: (row: WorkoutRow) => void
+}) {
   const formRef = useRef<HTMLFormElement>(null)
 
   // Reset the form *before* awaiting the server — FormData was already
@@ -24,6 +29,15 @@ export function WorkoutForm() {
       const durationRaw = String(formData.get('duration_mins') ?? '')
       const duration_mins = durationRaw ? Number(durationRaw) : null
       const notes = String(formData.get('notes') ?? '').trim() || null
+      // Optimistically insert into today's list so the row appears instantly.
+      onOptimisticAdd?.({
+        id: `optimistic-${crypto.randomUUID()}`,
+        type,
+        duration_mins,
+        notes,
+        created_at: new Date().toISOString(),
+        optimistic: true,
+      })
       formRef.current?.reset()
       return runWithOfflineFallback(
         addWorkout,

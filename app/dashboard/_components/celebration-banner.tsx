@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { CelebrationClient } from './celebration-client'
+import { getDashboardProfile } from './get-profile'
 
 /**
  * Server component — renders a celebratory line below the dashboard cards
@@ -20,15 +21,14 @@ import { CelebrationClient } from './celebration-client'
 export async function CelebrationBanner({
   userId,
   today,
-  waterTarget,
 }: {
   userId: string
   today: string
-  waterTarget: number
 }) {
   const supabase = await createClient()
 
   const [
+    profile,
     { data: water },
     { count: mealsCount },
     { count: workoutsCount },
@@ -38,6 +38,7 @@ export async function CelebrationBanner({
     { data: suppDefs },
     { count: suppTakenCount },
   ] = await Promise.all([
+    getDashboardProfile(userId),
     supabase
       .from('water_logs')
       .select('glasses_count')
@@ -83,6 +84,7 @@ export async function CelebrationBanner({
       .eq('date', today),
   ])
 
+  const waterTarget = profile?.daily_water_glasses_target ?? 16
   const waterOk = (water?.glasses_count ?? 0) >= waterTarget
   const mealsOk = (mealsCount ?? 0) > 0
   const workoutOk = (workoutsCount ?? 0) > 0

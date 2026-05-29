@@ -2,9 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
 import { TrackerHeader } from '../_components/tracker-header'
-import { DeleteConfirm } from '../_components/delete-confirm'
-import { WorkoutForm } from './workout-form'
-import { deleteWorkout } from './actions'
+import { WorkoutToday } from './workout-today'
 
 export default async function WorkoutPage() {
   const supabase = await createClient()
@@ -48,38 +46,7 @@ export default async function WorkoutPage() {
           }
         />
 
-        <WorkoutForm />
-
-        <section className="space-y-2">
-          <h2 className="text-xs uppercase tracking-widest text-fg-muted">Today</h2>
-          {(today_workouts ?? []).length === 0 ? (
-            <p className="text-sm text-fg-muted py-4 text-center">Nothing logged yet.</p>
-          ) : (
-            <ul className="space-y-2">
-              {today_workouts!.map((w) => (
-                <li
-                  key={w.id}
-                  className="bg-surface border border-border rounded-lg p-3 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm capitalize">
-                      {w.type}
-                      {w.duration_mins != null && (
-                        <span className="text-fg-muted"> · {w.duration_mins} mins</span>
-                      )}
-                    </p>
-                    {w.notes && <p className="text-xs text-fg-muted truncate">{w.notes}</p>}
-                  </div>
-                  <DeleteConfirm
-                    title="Delete workout?"
-                    description={`Remove this ${w.type}${w.duration_mins != null ? ` (${w.duration_mins} mins)` : ''} from today's log.`}
-                    onConfirm={deleteWorkout.bind(null, w.id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <WorkoutToday initial={today_workouts ?? []} />
       </div>
     </main>
   )
