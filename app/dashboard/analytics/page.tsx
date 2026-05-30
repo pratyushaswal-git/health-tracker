@@ -7,6 +7,10 @@ import { TrackerHeader } from '../_components/tracker-header'
 import { RangeSelector, RANGES, isRange, type Range } from './range-selector'
 import { WorkoutGrid } from './workout-grid'
 import { WeightTrendChart, CaloriesChart, SleepChart } from './charts-dynamic'
+import {
+  computeRecap, computeInsights, computePersonalBests,
+  WeeklyRecap, SmartInsights, PersonalBestsCard,
+} from './insights'
 
 type SearchParams = Promise<{ range?: string; load?: string }>
 
@@ -206,6 +210,15 @@ export default async function AnalyticsPage({
   const daysHitWater = (waterLogs ?? []).filter((w) => w.glasses_count >= waterTarget).length
   const waterPct = days > 0 ? Math.round((daysHitWater / days) * 100) : 0
 
+  // ---- streaks & insights (derived from the data already fetched above) -----
+  const workoutRows = (workouts ?? []).map((w) => ({
+    date: w.date, type: w.type, duration_mins: w.duration_mins,
+  }))
+  const sleepRows = (sleeps ?? []).map((s) => ({ date: s.date, hours: Number(s.hours) }))
+  const recap = computeRecap(dateRange, workoutRows, sleepRows, caloriesSeries, calorieTarget)
+  const insights = computeInsights(workoutRows, sleepRows)
+  const personalBests = computePersonalBests(workoutRows, sleepRows, todayIST())
+
   return (
     <main className="min-h-screen bg-bg text-fg">
       <div className="max-w-2xl mx-auto px-6 py-8 space-y-6">
@@ -251,6 +264,9 @@ export default async function AnalyticsPage({
           />
         </section>
 
+        <WeeklyRecap recap={recap} />
+        <SmartInsights insights={insights} />
+
         {/* Quick-log entry tiles for low-frequency trackers that used to live
             on the dashboard. Same tiles render in the unloaded shell. */}
         <QuickLogTiles />
@@ -281,6 +297,8 @@ export default async function AnalyticsPage({
             }))}
           />
         </ChartCard>
+
+        <PersonalBestsCard bests={personalBests} />
       </div>
     </main>
   )
