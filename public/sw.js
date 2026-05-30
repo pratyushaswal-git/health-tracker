@@ -17,7 +17,7 @@
 // only served when the network is unavailable. Sign-out additionally purges
 // the page + RSC caches (see sign-out-button.tsx).
 
-const CACHE_VERSION = 'v6'
+const CACHE_VERSION = 'v7'
 const STATIC_CACHE = `ht-static-${CACHE_VERSION}`
 const PAGES_CACHE  = `ht-pages-${CACHE_VERSION}`
 const RSC_CACHE    = `ht-rsc-${CACHE_VERSION}`
@@ -111,6 +111,46 @@ self.addEventListener('activate', (event) => {
         )
       )
       .then(() => self.clients.claim())
+  )
+})
+
+// ─── Push notifications ────────────────────────────────────────────────────
+// Reminders are sent by the /api/cron/reminders endpoint via the Web Push
+// protocol. The payload is a JSON { title, body, url, tag }.
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = {}
+  }
+  const title = data.title || 'Health Tracker'
+  const options = {
+    body: data.body || 'Time for your daily check-in.',
+    icon: '/icon.png',
+    badge: '/icon.png',
+    tag: data.tag || 'daily-reminder',
+    data: { url: data.url || '/dashboard' },
+  }
+  event.waitUntil(self.registration.showNotification(title, options))
+})
+
+// Tapping a notification focuses an existing app window (if any) or opens one.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = (event.notification.data && event.notification.data.url) || '/dashboard'
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((clientList) => {
+        for (const client of clientList) {
+          if (client.url.includes(target) && 'focus' in client) return client.focus()
+        }
+        if (clientList.length > 0 && 'focus' in clientList[0]) {
+          return clientList[0].focus().then(() => clientList[0].navigate?.(target))
+        }
+        if (self.clients.openWindow) return self.clients.openWindow(target)
+      }),
   )
 })
 

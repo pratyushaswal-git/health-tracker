@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ChevronRight, User, Target, Activity, RefreshCw, AlertTriangle } from 'lucide-react'
+import { ChevronRight, User, Target, Activity, RefreshCw, AlertTriangle, Bell } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { TrackerHeader } from '../_components/tracker-header'
 import { SignOutButton } from './sign-out-button'
@@ -40,6 +40,12 @@ export default async function ProfileIndexPage() {
       icon: RefreshCw,
       label: 'Recalculate goals',
       desc: 'Re-run BMR/TDEE to reset targets',
+    },
+    {
+      href: '/dashboard/profile/notifications',
+      icon: Bell,
+      label: 'Reminders',
+      desc: 'Daily check-in push notification',
     },
     {
       href: '/dashboard/profile/danger',

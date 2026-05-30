@@ -108,6 +108,38 @@ values ('Some food', null, 100, '1 serving', 200, 10, 20, 5, 2, true, auth.uid()
 
 ---
 
+## 🔔 Reminders / Web Push (Session E)
+
+Daily check-in push notification. Stack: VAPID keypair + `push_subscriptions` table + SW `push` handler + a Vercel Cron that calls `/api/cron/reminders`.
+
+### One-time setup
+1. **Run migration** `0009_push.sql` in Supabase → SQL Editor (creates `push_subscriptions` + RLS).
+2. **VAPID keys** — already generated and in `.env.local` (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`). To regenerate: `node -e "console.log(require('web-push').generateVAPIDKeys())"`.
+3. **Service-role key** — Supabase → Settings → API → `service_role` secret → paste into `.env.local` as `SUPABASE_SERVICE_ROLE_KEY`. The cron needs it to read everyone's subscriptions + today's logs (bypasses RLS). **Never expose this key client-side.**
+4. **Vercel env vars** — add ALL of these in Vercel → Settings → Environment Variables (Production): `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`. Redeploy after.
+
+### How it behaves
+- Schedule: `vercel.json` cron runs `30 13 * * *` UTC = **19:00 IST daily** (once/day — the max on Vercel's Hobby/free plan).
+- It pushes only to users who haven't finished all 6 core check-ins today; users already "all-in" are skipped. Expired subscriptions are auto-pruned.
+- Vercel injects `Authorization: Bearer $CRON_SECRET` automatically; the route rejects anything else with 401.
+
+### Test the cron manually
+```bash
+curl -i https://health-tracker-six-gilt.vercel.app/api/cron/reminders \
+  -H "Authorization: Bearer <your CRON_SECRET>"
+```
+Returns `{ sent, skipped, removed }`.
+
+### Enable reminders as a user
+Profile → Reminders → "Enable reminders". **Only works in the deployed/installed app** — the service worker isn't registered in `next dev`, so the toggle shows "unavailable" locally. Test on the live URL or the installed PWA.
+
+### Gotchas
+- iOS: push requires the app be **added to the Home Screen** (iOS 16.4+); it won't work in the Safari tab.
+- More frequent than once/day needs a paid Vercel plan or an external free cron (e.g. cron-job.org) hitting the same endpoint with the Bearer header.
+- Bumped the SW to **v7** for the push handlers — load the live site once online to activate it.
+
+---
+
 ## 🚀 Git workflow
 
 ```bash
