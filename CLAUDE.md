@@ -516,3 +516,27 @@ Env vars (added to `.env.local` + `.env.example` template + RUNBOOK): `NEXT_PUBL
 **Go-live confirmed (2026-05-30):** user ran migration `0009_push.sql` and added all push env vars to Vercel. Live URL `https://health-tracker-six-gilt.vercel.app`. Reminders enabled via Profile → Reminders on the deployed app. Daily cron will fire 19:00 IST.
 
 ### Session 25 — wrapped 2026-05-30
+
+### Session 26 — 2026-05-30
+**Session F — Account essentials (final roadmap session).**
+
+Forgot / reset password:
+- [x] **`(auth)/actions.ts`** — `requestPasswordReset` (`resetPasswordForEmail`, redirectTo `/auth/confirm?next=/reset-password`; always redirects to login with a generic message to avoid account enumeration) + `updatePassword` (`updateUser`, requires the recovery session).
+- [x] **`/forgot-password`** + **`/reset-password`** pages + forms (`useFormStatus` spinners). Reset page renders an "invalid/expired link" state with a "request a new link" CTA when there's no recovery session.
+- [x] **`/auth/confirm` route** — establishes the session from the email link, handling both PKCE (`code` → `exchangeCodeForSession`) and OTP (`token_hash`+`type` → `verifyOtp`), then redirects to `next`. Used by both password reset and email change.
+- [x] **"Forgot?" link** beside the password label on the login form.
+
+Change email:
+- [x] **`updateEmail`** in `profile/actions.ts` — `supabase.auth.updateUser({ email }, { emailRedirectTo })`; change applies only after the user confirms via the emailed link.
+- [x] **`change-email-form.tsx`** wired into `/profile/account`. Removed the read-only email field from `AccountForm` (the change-email card owns it now; `AccountForm` is name-only).
+
+Export my data:
+- [x] **`/api/export`** — Node route, RLS-scoped, streams every row of the user's data (profile, custom foods, all 10 tracker tables) as a downloadable JSON. Push subscriptions excluded (device keys, not health data). **"Export my data"** row added to the profile menu (plain `<a download>`, not a `<Link>`).
+
+Deferred: **backdating logs** on energy/meditation/sleep/workout — weight + measurements already support it; the rest entangle with the optimistic-by-date state, so left for a focused follow-up.
+
+**Supabase config note for go-live:** the reset/confirm flow needs the deployed origin + `http://localhost:3000` listed under Supabase → Authentication → URL Configuration → Redirect URLs (allow `/auth/confirm`). Site URL should be the live Vercel URL.
+
+### Session 26 — wrapped 2026-05-30
+
+**Polish roadmap (A–F) complete.** Only follow-up left: backdating logs on the remaining trackers.
