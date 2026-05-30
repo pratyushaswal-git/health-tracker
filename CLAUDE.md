@@ -513,4 +513,6 @@ Env vars (added to `.env.local` + `.env.example` template + RUNBOOK): `NEXT_PUBL
 
 **User action items to go live:** (1) run `0009_push.sql`; (2) paste `service_role` key into `.env.local` + add ALL push env vars to Vercel; (3) redeploy; (4) load live site once to activate SW v7; (5) Profile → Reminders → Enable (only works on deployed/installed app, not dev). VAPID private key + CRON_SECRET were generated this session — keep them secret.
 
+**Go-live confirmed (2026-05-30):** user ran migration `0009_push.sql` and added all push env vars to Vercel. Live URL `https://health-tracker-six-gilt.vercel.app`. Reminders enabled via Profile → Reminders on the deployed app. Daily cron will fire 19:00 IST.
+
 ### Session 25 — wrapped 2026-05-30
