@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { TrackerHeader } from '../../_components/tracker-header'
 import { AccountForm } from '../account-form'
+import { ChangeEmailForm } from '../change-email-form'
 
 export default async function AccountPage() {
   const supabase = await createClient()
@@ -22,7 +23,8 @@ export default async function AccountPage() {
           backHref="/dashboard/profile"
           backLabel="Profile"
         />
-        <AccountForm name={profile?.name ?? null} email={user.email ?? ''} />
+        <AccountForm name={profile?.name ?? null} />
+        <ChangeEmailForm currentEmail={user.email ?? ''} />
       </div>
     </main>
   )

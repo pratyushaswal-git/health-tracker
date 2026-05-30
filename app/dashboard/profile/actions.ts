@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { ok, fail, type FormState } from '../_components/form-state'
 import { calculate, type Sex, type ActivityLevel, type FitnessGoal } from '@/lib/calculations'
@@ -53,6 +54,38 @@ export async function updateAccount(
     revalidatePath('/dashboard/profile')
     revalidatePath('/dashboard')
     return ok('Saved')
+  } catch (e) {
+    return fail(e)
+  }
+}
+
+/**
+ * Change the account email. Supabase sends a confirmation link to the new
+ * address (and, with secure email change on, the old one too); the change only
+ * takes effect once confirmed via /auth/confirm.
+ */
+export async function updateEmail(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Not authenticated')
+
+    const email = String(formData.get('email') ?? '').trim().toLowerCase()
+    if (!email || !email.includes('@')) throw new Error('Enter a valid email')
+    if (email === user.email) throw new Error('That is already your email')
+
+    const h = await headers()
+    const origin = h.get('origin') ?? `https://${h.get('host')}`
+    const { error } = await supabase.auth.updateUser(
+      { email },
+      { emailRedirectTo: `${origin}/auth/confirm?next=/dashboard/profile/account` },
+    )
+    if (error) throw new Error(error.message)
+
+    return ok(`Confirmation sent to ${email}. Check your inbox to finish.`)
   } catch (e) {
     return fail(e)
   }

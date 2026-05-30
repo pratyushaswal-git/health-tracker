@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ChevronRight, User, Target, Activity, RefreshCw, AlertTriangle, Bell } from 'lucide-react'
+import { ChevronRight, User, Target, Activity, RefreshCw, AlertTriangle, Bell, Download } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { TrackerHeader } from '../_components/tracker-header'
 import { SignOutButton } from './sign-out-button'
@@ -75,6 +75,21 @@ export default async function ProfileIndexPage() {
               <ChevronRight size={18} className="text-fg-muted flex-shrink-0" />
             </Link>
           ))}
+
+          {/* Export is a file download, so it's a plain anchor (full navigation
+              to the API route) rather than a client-side <Link>. */}
+          <a
+            href="/api/export"
+            download
+            className="flex items-center gap-4 bg-surface border border-border rounded-xl px-4 py-4 hover:border-accent/40 active:scale-[0.98] transition-all"
+          >
+            <Download size={20} className="text-accent flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold">Export my data</p>
+              <p className="text-xs text-fg-muted truncate">Download all your logs as JSON</p>
+            </div>
+            <ChevronRight size={18} className="text-fg-muted flex-shrink-0" />
+          </a>
         </nav>
 
         <SignOutButton />
