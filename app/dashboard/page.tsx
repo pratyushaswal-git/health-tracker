@@ -10,6 +10,7 @@ import {
   SupplementsCard, CardSkeleton, WideCardSkeleton,
 } from './_components/dashboard-cards'
 import { CelebrationBanner } from './_components/celebration-banner'
+import { StreakBadge } from './_components/streak-badge'
 
 // Streams the greeting once the profile query resolves. Also owns the
 // onboarding gate — kept here (rather than blocking the whole page) so the
@@ -45,7 +46,7 @@ export default async function DashboardPage() {
             priority
             className="h-12 w-12 rounded-xl"
           />
-          <div>
+          <div className="flex-1 min-w-0">
             <p className="text-xs uppercase tracking-widest text-fg-muted mb-1">{todayLabel}</p>
             <Suspense
               fallback={<div className="h-9 w-44 rounded-md animate-shimmer" />}
@@ -53,6 +54,9 @@ export default async function DashboardPage() {
               <Greeting userId={user.id} />
             </Suspense>
           </div>
+          <Suspense fallback={null}>
+            <StreakBadge userId={user.id} />
+          </Suspense>
         </header>
 
         <section className="grid grid-cols-2 gap-3">
