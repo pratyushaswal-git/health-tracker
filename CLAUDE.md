@@ -487,3 +487,30 @@ Analytics — all derived from data already fetched over the selected range (NO 
 Note: streak/insight automated tests skipped — `lib/streaks.ts` is TS and the `test:sw` harness is plain-JS only; relied on `npm run build` type-check + manual verification instead.
 
 ### Session 24 — wrapped 2026-05-30
+
+### Session 25 — 2026-05-30
+**Session E — Reminders & web push (biggest infra lift; feature session).**
+
+End-to-end daily check-in push notification.
+
+DB:
+- [x] **`0009_push.sql`** — `push_subscriptions` (endpoint UNIQUE, p256dh, auth) + RLS (users manage their own; the cron reads all rows via the service-role key, which bypasses RLS). **User must run this migration in Supabase SQL Editor.**
+
+Server:
+- [x] **`lib/supabase/service.ts`** — service-role client (`server-only`, bypasses RLS) for the cron. Reads `SUPABASE_SERVICE_ROLE_KEY`.
+- [x] **`lib/push/web-push.ts`** — VAPID-configured `sendPush`; reports 404/410 as `gone` so the caller prunes dead subscriptions.
+- [x] **`app/api/cron/reminders/route.ts`** — Node-runtime `GET`, `Authorization: Bearer ${CRON_SECRET}` auth (Vercel injects this header automatically). Builds today's per-user completion via a fixed set of whole-table queries (not per-user), pushes a nudge only to subscribed users who haven't finished all 6 core check-ins (skips the all-in), prunes expired endpoints.
+- [x] **`vercel.json`** — cron `30 13 * * *` UTC = 19:00 IST, once/day (Vercel Hobby plan cron limit). More frequent needs paid plan or external free cron hitting the same endpoint with the Bearer header.
+
+Client:
+- [x] **`/dashboard/profile/notifications`** page + `notifications-client.tsx` — feature-detects support, requests `Notification.permission`, subscribes via `PushManager` (VAPID public key), persists subscription through `saveSubscription` action. Gracefully shows "unavailable" in `next dev` (SW only registers in prod) and "blocked" when permission denied. Haptics on toggle. New **Reminders** row in the profile menu.
+
+Service worker (**v6 → v7**):
+- [x] `push` handler shows the notification; `notificationclick` focuses an existing window or opens the deep link (`/dashboard`).
+- [x] `test-sw.mjs` — +5 push/notificationclick assertions; **26 passing**.
+
+Env vars (added to `.env.local` + `.env.example` template + RUNBOOK): `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `SUPABASE_SERVICE_ROLE_KEY` (placeholder — user fills from Supabase), `CRON_SECRET`. Deps added: `web-push` + `@types/web-push`.
+
+**User action items to go live:** (1) run `0009_push.sql`; (2) paste `service_role` key into `.env.local` + add ALL push env vars to Vercel; (3) redeploy; (4) load live site once to activate SW v7; (5) Profile → Reminders → Enable (only works on deployed/installed app, not dev). VAPID private key + CRON_SECRET were generated this session — keep them secret.
+
+### Session 25 — wrapped 2026-05-30
