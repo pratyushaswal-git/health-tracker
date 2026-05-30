@@ -468,3 +468,22 @@ Misc:
 - [x] Build clean, pushed.
 
 ### Session 23 — wrapped 2026-05-30
+
+### Session 24 — 2026-05-30
+**Session D — Streaks & insights (first feature session).**
+
+Streak engine:
+- [x] **`lib/streaks.ts`** — pure, testable helpers: `addDays`, `streakFromDates` (current + best consecutive runs; current anchors at today, or yesterday as a grace so it doesn't read 0 before today's logged), and `allInDates` (intersection of per-tracker date sets). Supplements excluded from the historical all-in definition — past pill state isn't stored, so including them would misreport old days (documented in-file).
+
+Dashboard:
+- [x] **`_components/streak-badge.tsx`** — flame pill beside the greeting showing the current all-in streak (water target + meal + workout + sleep + energy + meditation all logged). Runs 6 parallel index-backed queries over a 90-day window in its own Suspense boundary, so it never blocks the card grid. Renders nothing at streak 0. Profile (water target) read via the cached `getDashboardProfile`.
+
+Analytics — all derived from data already fetched over the selected range (NO new queries):
+- [x] **Weekly recap** (`insights.tsx` → `WeeklyRecap`) — "this week vs last": workouts, avg sleep, on-target calorie days, each with a coloured ↑/↓ delta chip. Rendered only when range ≥ 14d (needs two full weeks).
+- [x] **Smart insights** (`SmartInsights`) — rule-based: sleep on training days vs rest (≥0.5h gap), most consistent training weekday. Shows up to 2 lines.
+- [x] **Personal bests** (`PersonalBestsCard`) — longest workout (min), best workout streak (via `streakFromDates` over non-rest dates), best sleep (h).
+- [x] Build clean, pushed.
+
+Note: streak/insight automated tests skipped — `lib/streaks.ts` is TS and the `test:sw` harness is plain-JS only; relied on `npm run build` type-check + manual verification instead.
+
+### Session 24 — wrapped 2026-05-30
