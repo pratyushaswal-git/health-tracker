@@ -550,3 +550,11 @@ Deferred: **backdating logs** on energy/meditation/sleep/workout — weight + me
 - [x] Build clean, pushed.
 
 ### Session 27 — wrapped 2026-05-31
+
+### Session 28 — 2026-05-31
+**Export-data confirmation.**
+
+- [x] **`export-data-button.tsx`** — replaced the profile menu's direct-download `<a href="/api/export" download>` with a client confirmation dialog (accent-styled, non-destructive; same `<dialog>` shell as `DeleteConfirm` but not red). On confirm, a programmatic same-origin anchor click triggers `/api/export` (server `Content-Disposition` supplies the filename). Backdrop-click + Esc cancel; focus lands on Download. Prevents accidental taps from dumping a JSON download.
+- [x] Build clean, pushed.
+
+### Session 28 — wrapped 2026-05-31
