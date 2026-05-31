@@ -8,8 +8,8 @@ import type { MetadataRoute } from 'next'
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Healthtracker',
-    short_name: 'Healthtracker',
+    name: 'Health Tracker',
+    short_name: 'Health Tracker',
     description: 'Personal health & fitness tracking — water, meals, workout, sleep, energy, meditation.',
     start_url: '/dashboard',
     scope: '/',

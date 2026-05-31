@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
+import { SplashScreen } from './splash-screen'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -15,13 +16,13 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Healthtracker',
+  title: 'Health Tracker',
   description: 'Personal health & fitness tracking',
   // PWA / iOS standalone metadata
-  applicationName: 'Healthtracker',
+  applicationName: 'Health Tracker',
   appleWebApp: {
     capable: true,
-    title: 'Healthtracker',
+    title: 'Health Tracker',
     statusBarStyle: 'black-translucent',
   },
   formatDetection: {
@@ -58,6 +59,7 @@ export default function RootLayout({
         )}
       </head>
       <body className="min-h-full bg-bg text-fg">
+        <SplashScreen />
         {children}
         {/*
           Service worker is registered ONLY in production builds.
