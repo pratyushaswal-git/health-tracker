@@ -540,3 +540,13 @@ Deferred: **backdating logs** on energy/meditation/sleep/workout — weight + me
 ### Session 26 — wrapped 2026-05-30
 
 **Polish roadmap (A–F) complete.** Only follow-up left: backdating logs on the remaining trackers.
+
+### Session 27 — 2026-05-31
+**Splash screen — logo + app name + loading progress bar.**
+
+- [x] **`app/splash-screen.tsx`** — in-app full-screen splash overlay shown on cold/full page loads (first open or hard refresh; NOT client-side nav, since the root layout persists). Logo (`HealthTrackerIcon.png`) + "Health Tracker" wordmark + a progress bar that creeps to 90% while loading then fills to 100% on the window `load` event, then fades out. SSR'd into the initial HTML so it shows instantly (no FOUC); respects `prefers-reduced-motion` (dismisses immediately); safety-capped at 3s if `load` never fires. Mounted once in the root layout (`z-[100]`, above BottomNav/SyncManager).
+- [x] **Manifest** (`app/manifest.ts`) — `name` + `short_name` → "Health Tracker" (was "Healthtracker") so the OS-generated launch splash shows the proper name beside the icon on `#0a0a0a`. Note: the native PWA splash is OS-controlled and can't host a progress bar — that's why the in-app overlay exists.
+- [x] **Metadata** (`app/layout.tsx`) — `title` / `applicationName` / `appleWebApp.title` aligned to "Health Tracker".
+- [x] Build clean, pushed.
+
+### Session 27 — wrapped 2026-05-31
