@@ -558,3 +558,41 @@ Deferred: **backdating logs** on energy/meditation/sleep/workout — weight + me
 - [x] Build clean, pushed.
 
 ### Session 28 — wrapped 2026-05-31
+
+### Session 29 — 2026-06-03
+**Public SaaS landing page + Terms of Use + Privacy Policy.**
+
+Until now `/` redirected unauthenticated visitors straight to `/login` — no public face for two audiences who matter: potential dev-services clients viewing this as a portfolio project, and real users evaluating the app.
+
+Route changes:
+- [x] **Deleted** `app/page.tsx` (the redirect).
+- [x] **`app/(marketing)/` route group** — shared layout (`MarketingHeader` sticky/blurred + `MarketingFooter` 4-col) wrapping the landing + legal pages. Isolates marketing from the dashboard's BottomNav/SyncManager.
+- [x] **`/`** → single-scroll landing with 8 sections.
+- [x] **`/terms`** + **`/privacy`** → standalone legal pages, styled via a shared `LegalShell` component.
+
+Landing sections (in order):
+1. **Hero** — auth-aware CTA (`Get started — free` for guests, `Open dashboard` for signed-in), live mockups of the Calories + Water cards as the hero visual.
+2. **What it tracks** — 9 feature cards (Water/Meals/Workouts/Sleep/Weight/Body/Energy/Meditation/Supplements).
+3. **Smart onboarding** — Mifflin-St Jeor pitch + step-progress mockup with auto-calculated daily targets.
+4. **Insights & streaks** — pure-SVG weight chart, weekly recap card, personal bests, smart insight, 14-day streak mockup.
+5. **Offline-first PWA** — phone-frame mockup containing the water grid + an offline-pending pill + a reminder notification.
+6. **Privacy** — 4-point trust grid (RLS isolation, no ads/tracking, JSON export, encryption).
+7. **Pricing** — single `₹0 forever` card with feature checklist.
+8. **Built by Pratyush** — pitch + 9-chip tech stack + 4 contact buttons (Email / Portfolio / LinkedIn / X) + closing user CTA.
+
+Visuals:
+- [x] **100% CSS mockups** — `_components/mockups/` houses reusable primitives (`WaterMockup`, `CaloriesMockup`, `ChartMockup`, `StreakMockup`, `PhoneMockup`, `OnboardingMockup`). No external screenshots needed; theme matches perfectly.
+- [x] **Brand icons** — `LinkedinIcon` + `XIcon` inlined as SVG (lucide-react dropped brand icons). Exported from `marketing-footer.tsx` for reuse in `built-by-section`.
+- [x] **Auth-aware** — `MarketingHeader` and `Hero` / `PricingSection` / `BuiltBySection` use the cached `getUser()` from `lib/supabase/server.ts` (one auth round-trip per render).
+
+Legal content (real, not boilerplate):
+- [x] **Terms** — 14 sections including the health disclaimer, Mifflin-St Jeor estimation caveat, acceptable-use rules (no scraping/automation), `as-is` warranty disclaimer, ₹0 liability cap (service is free), India governing law.
+- [x] **Privacy** — 15 sections reflecting actual implementation: what we collect vs deliberately don't (no analytics SDKs, no ad IDs, no location, no HealthKit/Google Fit), Mumbai (`ap-south-1`) storage, third-party processors (Supabase / Vercel / USDA FDC) with their own privacy-policy links, RLS isolation, the only-cookie-is-auth statement, opt-in push details, real data-rights routes (Profile → Export my data / Danger zone / email for account deletion).
+
+SEO: page-level `metadata` exports on landing + both legal pages; OpenGraph image uses existing `/HealthTrackerIcon.png`.
+
+Middleware untouched — `/`, `/terms`, `/privacy` were already public per the existing matcher.
+
+Build clean. `npm run test:sw` still 26/26.
+
+### Session 29 — wrapped 2026-06-03
