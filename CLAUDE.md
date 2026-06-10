@@ -596,3 +596,25 @@ Middleware untouched — `/`, `/terms`, `/privacy` were already public per the e
 Build clean. `npm run test:sw` still 26/26.
 
 ### Session 29 — wrapped 2026-06-03
+
+### Session 30 — 2026-06-11
+**Dashboard polish: calorie-card height fix + contextual tip box + share-as-image.**
+
+Shared helper:
+- [x] **`lib/dashboard/daily-status.ts`** — cached `getDailyStatus(userId, today)` returning per-tracker `{done, …values}` for all 7 check-ins plus `doneCount` / `totalChecks` / `allDone`. Single source of truth for the "done today" rules (water≥target, ≥1 meal, ≥1 workout, sleep>0, energy set, meditation>0, supplements all-taken-or-none). `CelebrationBanner` refactored to consume it (behavior identical, queries deduped with the tip box via React `cache()`).
+
+Calorie card fix (`dashboard-cards.tsx`, `CardUI` only):
+- [x] Root cause: value + unit rendered **inline**, so 4-digit calorie values (~2000+) wrapped to a second line on a half-width card and grew the whole grid row; the `overTarget` paragraph added a third line.
+- [x] Fix: number on its own line (`tabular-nums`), unit stacked beneath with `truncate` (can never wrap); over-target indicator moved into the header as a compact red `OVER` chip beside the icon. Card heights now uniform regardless of value magnitude.
+
+Contextual tip box:
+- [x] **`daily-tip.tsx`** — server component below the card grid. Picks the **first unmet** check-in in a friendly priority order (water → meals → workout → sleep → energy → meditation → supplements; supplements skipped if user has none) and renders a tappable accent-tinted nudge deep-linking to that tracker ("Start with a glass of water 💧", "Even 10 minutes counts — log a workout"…). 3 phrasings per tracker, rotated by day-of-month. Shows "{N}/{total} done today". Returns `null` when `allDone` — mutually exclusive with `CelebrationBanner`.
+
+Share as image:
+- [x] **`/api/share-card`** (`route.tsx`, Node runtime) — `ImageResponse` from **`next/og`** (built into Next, no new dep). 1080×1350 portrait branded card from the user's real day: app icon + wordmark + IST date header, flame + N-day streak hero (reuses `lib/streaks.ts` over a 90-day window; "Today's check-in" if streak 0), 6–7 metric tiles (accent border/tint when done, muted when pending), tagline + live URL footer. Inline SVG flame (no emoji fetch); icon read from `public/` once (module-cached); 401 when signed out. Satori constraints respected: inline styles, hex colors, explicit margins (no Tailwind, no gap).
+- [x] **`share-button.tsx`** — "Share today" button below the tip/celebration on the dashboard. Fetches the PNG → `File` → **`navigator.share({files})`** (native sheet → WhatsApp/IG/etc.) when `canShare` supports files; **download fallback** otherwise. `tap()`/`success()` haptics, Preparing… spinner, AbortError (user closed sheet) treated as non-error.
+- [x] **JSX in API route** ⇒ file must be `route.tsx`, and `_`-prefixed API folders are private (unroutable) — both hit during testing.
+
+Verified: build clean (34 routes), `test:sw` 26/26, share-card render eyeballed via a temp no-auth route (since removed) — branding/tints/streak all correct; unauthenticated request returns 401.
+
+### Session 30 — wrapped 2026-06-11

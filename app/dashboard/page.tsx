@@ -10,6 +10,8 @@ import {
   SupplementsCard, CardSkeleton, WideCardSkeleton,
 } from './_components/dashboard-cards'
 import { CelebrationBanner } from './_components/celebration-banner'
+import { DailyTip } from './_components/daily-tip'
+import { ShareButton } from './_components/share-button'
 import { StreakBadge } from './_components/streak-badge'
 
 // Streams the greeting once the profile query resolves. Also owns the
@@ -86,9 +88,15 @@ export default async function DashboardPage() {
           </Suspense>
         </section>
 
+        {/* Tip and celebration are mutually exclusive (inverse on allDone). */}
+        <Suspense fallback={null}>
+          <DailyTip userId={user.id} today={today} />
+        </Suspense>
         <Suspense fallback={null}>
           <CelebrationBanner userId={user.id} today={today} />
         </Suspense>
+
+        <ShareButton />
       </div>
     </main>
   )
