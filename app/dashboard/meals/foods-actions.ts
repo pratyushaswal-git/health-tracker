@@ -35,10 +35,6 @@ type CreateCustomFoodInput = {
   carbs_g: number
   fat_g: number
   fiber_g: number
-  iron_mg?: number
-  calcium_mg?: number
-  b12_mcg?: number
-  zinc_mg?: number
   notes?: string | null
 }
 
@@ -71,10 +67,6 @@ export async function createCustomFood(
         carbs_g: input.carbs_g ?? 0,
         fat_g: input.fat_g ?? 0,
         fiber_g: input.fiber_g ?? 0,
-        iron_mg: input.iron_mg ?? 0,
-        calcium_mg: input.calcium_mg ?? 0,
-        b12_mcg: input.b12_mcg ?? 0,
-        zinc_mg: input.zinc_mg ?? 0,
         notes: input.notes?.trim() || null,
         is_custom: true,
         created_by: user.id,
@@ -96,8 +88,7 @@ export async function createCustomFood(
 // ============================================================================
 // Docs: https://fdc.nal.usda.gov/api-guide.html
 // Nutrient IDs we care about (per 100g for Foundation/SR; label-scaled for Branded):
-//   1008 Energy (kcal), 1003 Protein, 1005 Carbs, 1004 Fat, 1079 Fiber,
-//   1089 Iron (mg), 1087 Calcium (mg), 1178 Vit B12 (µg), 1095 Zinc (mg)
+//   1008 Energy (kcal), 1003 Protein, 1005 Carbs, 1004 Fat, 1079 Fiber
 
 export type UsdaSearchHit = {
   fdcId: number
@@ -112,10 +103,6 @@ export type UsdaSearchHit = {
   carbs_g: number
   fat_g: number
   fiber_g: number
-  iron_mg: number
-  calcium_mg: number
-  b12_mcg: number
-  zinc_mg: number
 }
 
 const USDA_NUTRIENT_IDS = {
@@ -124,10 +111,6 @@ const USDA_NUTRIENT_IDS = {
   carbs: 1005,
   fat: 1004,
   fiber: 1079,
-  iron: 1089,
-  calcium: 1087,
-  b12: 1178,
-  zinc: 1095,
 } as const
 
 type UsdaApiNutrient = {
@@ -168,10 +151,6 @@ function mapUsdaHit(food: UsdaApiFood): UsdaSearchHit {
     carbs:    pickNutrient(nutrients, USDA_NUTRIENT_IDS.carbs),
     fat:      pickNutrient(nutrients, USDA_NUTRIENT_IDS.fat),
     fiber:    pickNutrient(nutrients, USDA_NUTRIENT_IDS.fiber),
-    iron:     pickNutrient(nutrients, USDA_NUTRIENT_IDS.iron),
-    calcium:  pickNutrient(nutrients, USDA_NUTRIENT_IDS.calcium),
-    b12:      pickNutrient(nutrients, USDA_NUTRIENT_IDS.b12),
-    zinc:     pickNutrient(nutrients, USDA_NUTRIENT_IDS.zinc),
   }
 
   // Branded foods often advertise a household serving — surface it as a hint.
@@ -194,10 +173,6 @@ function mapUsdaHit(food: UsdaApiFood): UsdaSearchHit {
     carbs_g: per100.carbs,
     fat_g: per100.fat,
     fiber_g: per100.fiber,
-    iron_mg: per100.iron,
-    calcium_mg: per100.calcium,
-    b12_mcg: per100.b12,
-    zinc_mg: per100.zinc,
   }
 }
 
@@ -247,10 +222,6 @@ export async function importUsdaFood(
     carbs_g: hit.carbs_g,
     fat_g: hit.fat_g,
     fiber_g: hit.fiber_g,
-    iron_mg: hit.iron_mg,
-    calcium_mg: hit.calcium_mg,
-    b12_mcg: hit.b12_mcg,
-    zinc_mg: hit.zinc_mg,
     notes: `Imported from USDA FoodData Central (fdcId ${hit.fdcId}, ${hit.dataType})`,
   })
 }

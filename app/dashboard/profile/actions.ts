@@ -11,11 +11,6 @@ function parseInt_(v: FormDataEntryValue | null, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : fallback
 }
 
-function parseFloat_(v: FormDataEntryValue | null, fallback: number): number {
-  const n = Number(String(v ?? '').trim())
-  return Number.isFinite(n) && n > 0 ? n : fallback
-}
-
 function parseOptionalNum(v: FormDataEntryValue | null): number | null {
   const s = String(v ?? '').trim()
   if (!s) return null
@@ -107,10 +102,6 @@ export async function updateTargets(
       daily_fat_target:           parseInt_(formData.get('daily_fat_target'),           70),
       daily_fiber_target:         parseInt_(formData.get('daily_fiber_target'),         30),
       daily_water_glasses_target: parseInt_(formData.get('daily_water_glasses_target'), 16),
-      daily_iron_target_mg:       parseFloat_(formData.get('daily_iron_target_mg'),     8),
-      daily_calcium_target_mg:    parseFloat_(formData.get('daily_calcium_target_mg'),  1000),
-      daily_b12_target_mcg:       parseFloat_(formData.get('daily_b12_target_mcg'),     2.4),
-      daily_zinc_target_mg:       parseFloat_(formData.get('daily_zinc_target_mg'),     11),
     }
 
     const { error } = await supabase

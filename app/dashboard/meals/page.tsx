@@ -20,14 +20,14 @@ export default async function MealsPage() {
     supabase
       .from('profiles')
       .select(
-        'daily_calorie_target, daily_protein_target, daily_carbs_target, daily_fat_target, daily_fiber_target, daily_iron_target_mg, daily_calcium_target_mg, daily_b12_target_mcg, daily_zinc_target_mg',
+        'daily_calorie_target, daily_protein_target, daily_carbs_target, daily_fat_target, daily_fiber_target',
       )
       .eq('id', user.id)
       .single(),
     supabase
       .from('meals')
       .select(
-        'id, time, meal_type, serving_multiplier, calories, protein_g, carbs_g, fat_g, fiber_g, iron_mg, calcium_mg, b12_mcg, zinc_mg, foods(name, brand)',
+        'id, time, meal_type, serving_multiplier, calories, protein_g, carbs_g, fat_g, fiber_g, foods(name, brand)',
       )
       .eq('user_id', user.id)
       .eq('date', today)
@@ -55,12 +55,8 @@ export default async function MealsPage() {
       carbs:   acc.carbs   + Number(m.carbs_g    ?? 0),
       fat:     acc.fat     + Number(m.fat_g      ?? 0),
       fiber:   acc.fiber   + Number(m.fiber_g    ?? 0),
-      iron:    acc.iron    + Number(m.iron_mg    ?? 0),
-      calcium: acc.calcium + Number(m.calcium_mg ?? 0),
-      b12:     acc.b12     + Number(m.b12_mcg    ?? 0),
-      zinc:    acc.zinc    + Number(m.zinc_mg    ?? 0),
     }),
-    { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, iron: 0, calcium: 0, b12: 0, zinc: 0 },
+    { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
   )
 
   const target = {
@@ -69,10 +65,6 @@ export default async function MealsPage() {
     carbs:   profile?.daily_carbs_target         ?? 245,
     fat:     profile?.daily_fat_target           ?? 70,
     fiber:   profile?.daily_fiber_target         ?? 30,
-    iron:    Number(profile?.daily_iron_target_mg    ?? 8),
-    calcium: Number(profile?.daily_calcium_target_mg ?? 1000),
-    b12:     Number(profile?.daily_b12_target_mcg    ?? 2.4),
-    zinc:    Number(profile?.daily_zinc_target_mg    ?? 11),
   }
 
   return (
@@ -122,16 +114,6 @@ export default async function MealsPage() {
           )
         })()}
 
-        <section className="bg-surface border border-border rounded-xl p-4">
-          <h2 className="text-xs uppercase tracking-widest text-fg-muted mb-3">Micronutrients</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <MacroBar label="Iron"    value={totals.iron}    target={target.iron}    unit="mg"  decimals={1} />
-            <MacroBar label="Calcium" value={totals.calcium} target={target.calcium} unit="mg"  decimals={0} />
-            <MacroBar label="B12"     value={totals.b12}     target={target.b12}     unit="mcg" decimals={1} />
-            <MacroBar label="Zinc"    value={totals.zinc}    target={target.zinc}    unit="mg"  decimals={1} />
-          </div>
-        </section>
-
         <MealsToday foods={foods} initialMeals={initialMeals} />
       </div>
     </main>
@@ -139,17 +121,16 @@ export default async function MealsPage() {
 }
 
 function MacroBar({
-  label, value, target, unit, decimals = 0,
+  label, value, target, unit,
 }: {
   label: string
   value: number
   target: number
   unit: string
-  decimals?: number
 }) {
   const over = value > target
   const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0
-  const display = decimals > 0 ? value.toFixed(decimals) : Math.round(value).toString()
+  const display = Math.round(value).toString()
   return (
     <div>
       <div className="flex justify-between text-xs mb-1">

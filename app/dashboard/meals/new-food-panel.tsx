@@ -112,11 +112,6 @@ function ManualForm({ onSaved }: { onSaved: (food: SimpleFood) => void }) {
   const [carbs, setCarbs] = useState('')
   const [fat, setFat] = useState('')
   const [fiber, setFiber] = useState('')
-  const [showMicros, setShowMicros] = useState(false)
-  const [iron, setIron] = useState('')
-  const [calcium, setCalcium] = useState('')
-  const [b12, setB12] = useState('')
-  const [zinc, setZinc] = useState('')
 
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -136,10 +131,6 @@ function ManualForm({ onSaved }: { onSaved: (food: SimpleFood) => void }) {
         carbs_g: Number(carbs || 0),
         fat_g: Number(fat || 0),
         fiber_g: Number(fiber || 0),
-        iron_mg: Number(iron || 0),
-        calcium_mg: Number(calcium || 0),
-        b12_mcg: Number(b12 || 0),
-        zinc_mg: Number(zinc || 0),
       })
       if (res.ok && res.food) onSaved(res.food)
       else setError(res.error ?? 'Failed to save')
@@ -233,34 +224,6 @@ function ManualForm({ onSaved }: { onSaved: (food: SimpleFood) => void }) {
           />
         </Field>
       </div>
-
-      <button
-        type="button"
-        onClick={() => setShowMicros((v) => !v)}
-        className="text-xs text-fg-muted hover:text-fg"
-      >
-        {showMicros ? '− Hide micros' : '+ Add micros (iron / calcium / B12 / zinc)'}
-      </button>
-      {showMicros && (
-        <div className="grid grid-cols-2 gap-2">
-          <Field label="Iron (mg)">
-            <input type="number" min="0" step="0.01" inputMode="decimal"
-              value={iron} onChange={(e) => setIron(e.target.value)} className={`${inputCls} font-mono`} />
-          </Field>
-          <Field label="Calcium (mg)">
-            <input type="number" min="0" step="0.1" inputMode="decimal"
-              value={calcium} onChange={(e) => setCalcium(e.target.value)} className={`${inputCls} font-mono`} />
-          </Field>
-          <Field label="B12 (mcg)">
-            <input type="number" min="0" step="0.01" inputMode="decimal"
-              value={b12} onChange={(e) => setB12(e.target.value)} className={`${inputCls} font-mono`} />
-          </Field>
-          <Field label="Zinc (mg)">
-            <input type="number" min="0" step="0.01" inputMode="decimal"
-              value={zinc} onChange={(e) => setZinc(e.target.value)} className={`${inputCls} font-mono`} />
-          </Field>
-        </div>
-      )}
 
       {error && <p className="text-xs text-red-400">{error}</p>}
 
