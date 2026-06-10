@@ -637,3 +637,20 @@ Food library:
 **User action items:** run `0010_remove_micros.sql` (⚠️ permanently deletes logged micro data) then `0011_seed_indian_foods.sql` in Supabase SQL Editor. App code tolerates either order vs deploy.
 
 ### Session 31 — wrapped 2026-06-11
+
+### Session 32 — 2026-06-11
+**Revamp R1 (partial) — UI foundation: design tokens + shared primitives.**
+
+Full revamp roadmap planned this session (R1–R6, plan at `~/.claude/plans/now-lets-make-a-hazy-quasar.md`): R1 UI foundation → R2 UX polish (empty states/a11y/spinners) → R3 meals recents/frequents/repeat-yesterday → R4 meals favorites (one migration) → R5 security hardening (headers/CSP report-only, offline-queue whitelist, validation sweep, timing-safe cron, rate limits) → R6 speed. Audit verdict: RLS + middleware verified sound (untouched); gaps are primitives duplication, contrast, meal friction, missing headers.
+
+R1 shipped this session:
+- [x] **Contrast token** — `--color-fg-muted` `#888888` → `#a1a1a1` (~7.2:1 on #0a0a0a, was ~4.6:1 barely-AA). One-line token change, propagates app-wide.
+- [x] **`app/_components/ui.tsx`** — app-level shared primitives (client module): `Card`, `Field` (label + optional `error` with `useId`-wired `aria-invalid`/`aria-describedby` via `cloneElement`; `caps` label variant for auth pages; `labelRight` slot), `TextInput`/`TextArea`/`Select`/`SearchInput`/`NumberInput` with 3 tones (`card` bg-bg px-3 py-2.5 · `page` bg-surface px-4 py-3 · `compact` bg-surface px-2.5 py-2 text-sm) + `mono` flag, `Button` (`primary|ghost|danger` × `md|lg`), `SubmitButton` (spinner state, optional idle `icon`, variant-aware spinner colors, `onClick` passthrough for haptics), `Spinner`, `Chip`.
+- [x] **`profile/_form-ui.tsx`** → re-export shim (3 profile forms unchanged).
+- [x] **Migrated to primitives:** sleep-form, weight-form, measurements-form, workout-form, meditation manual-log-form, meals add-meal-form (incl. CategoryChip → shared `Chip`, search → `SearchInput`), new-food-panel (compact tone; local 10px-caps Field kept for visual parity).
+
+**R1 remainder (next session):** auth forms (login/signup/forgot/reset — `page` tone + `caps` labels), onboarding step-about/step-body, profile account-form/change-email-form/recalculate-section. Grep `focus:border-accent` to find stragglers.
+
+Build clean; `test:sw` 26/26.
+
+### Session 32 — wrapped 2026-06-11

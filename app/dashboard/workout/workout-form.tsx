@@ -8,6 +8,7 @@ import { SavedToast } from '../_components/saved-toast'
 import { runWithOfflineFallback } from '@/lib/offline/actions'
 import { todayIST } from '@/lib/date'
 import { tap } from '@/lib/haptics'
+import { Field, TextInput, TextArea, Select, SubmitButton } from '@/app/_components/ui'
 import type { WorkoutRow } from './workout-today'
 
 const WORKOUT_TYPES = [
@@ -63,55 +64,38 @@ export function WorkoutForm({
     >
       <h2 className="text-xs uppercase tracking-widest text-fg-muted">Log a workout</h2>
 
-      <div>
-        <label className="block text-xs text-fg-muted mb-1.5">Type</label>
-        <select
-          name="type"
-          required
-          defaultValue="strength"
-          className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg focus:outline-none focus:border-accent capitalize"
-        >
+      <Field label="Type">
+        <Select name="type" required defaultValue="strength" className="capitalize">
           {WORKOUT_TYPES.map((t) => (
             <option key={t} value={t}>{t}</option>
           ))}
-        </select>
-      </div>
+        </Select>
+      </Field>
 
-      <div>
-        <label className="block text-xs text-fg-muted mb-1.5">Duration (mins, optional)</label>
-        <input
+      <Field label="Duration (mins, optional)">
+        <TextInput
           type="number"
           name="duration_mins"
+          mono
           min="0"
           inputMode="numeric"
           placeholder="e.g. 45"
-          className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
         />
-      </div>
+      </Field>
 
-      <div>
-        <label className="block text-xs text-fg-muted mb-1.5">Notes (optional)</label>
-        <textarea
-          name="notes"
-          rows={2}
-          placeholder="What did you do?"
-          className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg focus:outline-none focus:border-accent resize-none"
-        />
-      </div>
+      <Field label="Notes (optional)">
+        <TextArea name="notes" rows={2} placeholder="What did you do?" />
+      </Field>
 
       <SavedToast ok={state.ok} message={state.message} resultKey={state.key} />
 
-      <button
-        type="submit"
-        disabled={isPending}
+      <SubmitButton
+        isPending={isPending}
         onClick={() => tap()}
-        className="w-full bg-accent text-bg font-semibold rounded-md py-2.5 hover:opacity-90 transition-all active:scale-95 disabled:opacity-60 flex items-center justify-center gap-1.5"
-      >
-        {isPending
-          ? <span className="h-4 w-4 rounded-full border-2 border-bg/30 border-t-bg animate-spin" />
-          : <Plus size={16} />}
-        {isPending ? 'Saving…' : 'Log workout'}
-      </button>
+        size="md"
+        icon={<Plus size={16} />}
+        label="Log workout"
+      />
     </form>
   )
 }

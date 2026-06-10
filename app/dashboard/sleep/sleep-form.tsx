@@ -8,6 +8,7 @@ import { SavedToast } from '../_components/saved-toast'
 import { runWithOfflineFallback } from '@/lib/offline/actions'
 import { todayIST } from '@/lib/date'
 import { tap } from '@/lib/haptics'
+import { Field, TextInput, SubmitButton } from '@/app/_components/ui'
 
 const QUALITIES = ['deep', 'good', 'okay', 'broken'] as const
 
@@ -52,11 +53,11 @@ export function SleepForm({
         {isUpdate ? 'Update sleep' : 'Log sleep'}
       </h2>
 
-      <div>
-        <label className="block text-xs text-fg-muted mb-1.5">Hours</label>
-        <input
+      <Field label="Hours">
+        <TextInput
           type="number"
           name="hours"
+          mono
           key={`hours-${optimisticDefaults.hours ?? ''}`}
           defaultValue={optimisticDefaults.hours ?? ''}
           min="0"
@@ -65,9 +66,8 @@ export function SleepForm({
           required
           inputMode="decimal"
           placeholder="e.g. 7.5"
-          className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
         />
-      </div>
+      </Field>
 
       <div>
         <label className="block text-xs text-fg-muted mb-1.5">Quality</label>
@@ -93,17 +93,13 @@ export function SleepForm({
 
       <SavedToast ok={state.ok} message={state.message} resultKey={state.key} />
 
-      <button
-        type="submit"
-        disabled={isPending}
+      <SubmitButton
+        isPending={isPending}
         onClick={() => tap()}
-        className="w-full bg-accent text-bg font-semibold rounded-md py-2.5 hover:opacity-90 transition-all active:scale-95 disabled:opacity-60 flex items-center justify-center gap-1.5"
-      >
-        {isPending
-          ? <span className="h-4 w-4 rounded-full border-2 border-bg/30 border-t-bg animate-spin" />
-          : <Moon size={16} />}
-        {isPending ? 'Saving…' : isUpdate ? 'Update' : 'Log sleep'}
-      </button>
+        size="md"
+        icon={<Moon size={16} />}
+        label={isUpdate ? 'Update' : 'Log sleep'}
+      />
     </form>
   )
 }

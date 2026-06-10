@@ -7,6 +7,7 @@ import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
 import { runWithOfflineFallback } from '@/lib/offline/actions'
 import { todayIST } from '@/lib/date'
+import { Field, TextInput, SubmitButton } from '@/app/_components/ui'
 
 export function ManualLogForm() {
   const formRef = useRef<HTMLFormElement>(null)
@@ -41,32 +42,28 @@ export function ManualLogForm() {
       className="bg-surface border border-border rounded-xl p-4 space-y-3"
     >
       <h2 className="text-xs uppercase tracking-widest text-fg-muted">Manual log</h2>
-      <div>
-        <label className="block text-xs text-fg-muted mb-1.5">Minutes</label>
-        <input
+      <Field label="Minutes">
+        <TextInput
           type="number"
           name="minutes"
+          mono
           required
           min="1"
           max="600"
           inputMode="numeric"
           placeholder="e.g. 15"
-          className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
         />
-      </div>
+      </Field>
 
       <SavedToast ok={state.ok} message={state.message} resultKey={state.key} />
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full bg-bg border border-border text-fg font-semibold rounded-md py-2.5 hover:border-accent transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
-      >
-        {isPending
-          ? <span className="h-4 w-4 rounded-full border-2 border-border/50 border-t-fg animate-spin" />
-          : <Plus size={16} />}
-        {isPending ? 'Saving…' : 'Log session'}
-      </button>
+      <SubmitButton
+        isPending={isPending}
+        variant="ghost"
+        size="md"
+        icon={<Plus size={16} />}
+        label="Log session"
+      />
     </form>
   )
 }

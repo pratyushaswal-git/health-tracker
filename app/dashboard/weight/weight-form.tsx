@@ -7,6 +7,7 @@ import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
 import { runWithOfflineFallback } from '@/lib/offline/actions'
 import { todayIST } from '@/lib/date'
+import { Field, TextInput, SubmitButton } from '@/app/_components/ui'
 
 export type WeightEntry = { date: string; weight_kg: number }
 
@@ -78,23 +79,22 @@ export function WeightForm({
     <form action={formAction} className="bg-surface border border-border rounded-xl p-4 space-y-3">
       <h2 className="text-xs uppercase tracking-widest text-fg-muted">{heading}</h2>
 
-      <div>
-        <label className="block text-xs text-fg-muted mb-1.5">Date</label>
-        <input
+      <Field label="Date">
+        <TextInput
           type="date"
           name="date"
+          mono
           value={date}
           max={today}
           onChange={(e) => setDate(e.target.value || today)}
-          className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
         />
-      </div>
+      </Field>
 
-      <div>
-        <label className="block text-xs text-fg-muted mb-1.5">Weight (kg)</label>
-        <input
+      <Field label="Weight (kg)">
+        <TextInput
           type="number"
           name="weight_kg"
+          mono
           value={weight}
           onChange={(e) => setWeight(e.target.value)}
           step="0.1"
@@ -103,22 +103,17 @@ export function WeightForm({
           required
           inputMode="decimal"
           placeholder="e.g. 95.0"
-          className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
         />
-      </div>
+      </Field>
 
       <SavedToast ok={state.ok} message={state.message} resultKey={state.key} />
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full bg-accent text-bg font-semibold rounded-md py-2.5 hover:opacity-90 transition-opacity disabled:opacity-60 flex items-center justify-center gap-1.5"
-      >
-        {isPending
-          ? <span className="h-4 w-4 rounded-full border-2 border-bg/30 border-t-bg animate-spin" />
-          : <Scale size={16} />}
-        {isPending ? 'Saving…' : existing ? 'Update' : 'Log weight'}
-      </button>
+      <SubmitButton
+        isPending={isPending}
+        size="md"
+        icon={<Scale size={16} />}
+        label={existing ? 'Update' : 'Log weight'}
+      />
     </form>
   )
 }
