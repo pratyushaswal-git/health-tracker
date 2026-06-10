@@ -42,26 +42,41 @@ function CardUI({ label, icon: Icon, value, unit, href, progress, complete, over
             : 'bg-surface border-border hover:border-accent/40'
       }`}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span
-          className={`text-xs uppercase tracking-widest ${
+          className={`text-xs uppercase tracking-widest truncate ${
             overTarget ? 'text-red-400' : complete ? 'text-accent' : 'text-fg-muted'
           }`}
         >
           {label}
         </span>
-        <Icon
-          size={16}
-          className={overTarget ? 'text-red-400' : complete ? 'text-accent' : 'text-fg-muted'}
-          fill={complete || overTarget ? 'currentColor' : 'none'}
-          strokeWidth={complete || overTarget ? 0 : 2}
-        />
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          {/* Over-target lives in the header so the body height never changes. */}
+          {overTarget && (
+            <span className="text-[9px] uppercase tracking-widest font-bold text-red-400 bg-red-500/10 border border-red-500/40 rounded px-1.5 py-0.5 leading-none">
+              Over
+            </span>
+          )}
+          <Icon
+            size={16}
+            className={overTarget ? 'text-red-400' : complete ? 'text-accent' : 'text-fg-muted'}
+            fill={complete || overTarget ? 'currentColor' : 'none'}
+            strokeWidth={complete || overTarget ? 0 : 2}
+          />
+        </div>
       </div>
       <div>
-        <div>
-          <CountUp value={value} className="font-mono text-3xl font-bold leading-none" />
-          <span className="text-xs text-fg-muted ml-2">{unit}</span>
-        </div>
+        {/* Number on its own line; unit stacked beneath and truncated so a
+            4-digit value (e.g. calories) can never wrap and grow the card. */}
+        <CountUp
+          value={value}
+          className="block font-mono text-3xl font-bold leading-none tabular-nums"
+        />
+        <span
+          className={`block mt-1 text-xs truncate ${overTarget ? 'text-red-400' : 'text-fg-muted'}`}
+        >
+          {unit}
+        </span>
         {progress !== undefined && (
           <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-bg">
             <div
@@ -69,11 +84,6 @@ function CardUI({ label, icon: Icon, value, unit, href, progress, complete, over
               style={{ width: `${progress}%` }}
             />
           </div>
-        )}
-        {overTarget && (
-          <p className="mt-2 text-[10px] uppercase tracking-widest text-red-400 font-semibold">
-            Over target
-          </p>
         )}
       </div>
     </div>
