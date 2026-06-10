@@ -28,7 +28,9 @@ export function ShareButton() {
       const shareData = {
         files: [file],
         title: 'My Health Tracker',
-        text: "Here's my health check-in for today 💪",
+        // URL inside `text` (not the `url` field) — WhatsApp and most targets
+        // drop `url` when files are attached, but keep it clickable in text.
+        text: "Here's my health check-in for today 💪 Track yours: https://health-tracker-six-gilt.vercel.app",
       }
 
       // Web Share API Level 2 (file sharing) — mobile browsers / installed PWA.

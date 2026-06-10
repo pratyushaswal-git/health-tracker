@@ -22,7 +22,7 @@ export async function addMeal(_prev: FormState, formData: FormData): Promise<For
 
     const { data: food, error: foodErr } = await supabase
       .from('foods')
-      .select('name, calories, protein_g, carbs_g, fat_g, fiber_g, iron_mg, calcium_mg, b12_mcg, zinc_mg')
+      .select('name, calories, protein_g, carbs_g, fat_g, fiber_g')
       .eq('id', foodId)
       .single()
     if (foodErr || !food) throw new Error('Food not found')
@@ -38,10 +38,6 @@ export async function addMeal(_prev: FormState, formData: FormData): Promise<For
       carbs_g:     Number(food.carbs_g)     * servingMultiplier,
       fat_g:       Number(food.fat_g)       * servingMultiplier,
       fiber_g:     Number(food.fiber_g)     * servingMultiplier,
-      iron_mg:     Number(food.iron_mg     ?? 0) * servingMultiplier,
-      calcium_mg:  Number(food.calcium_mg  ?? 0) * servingMultiplier,
-      b12_mcg:     Number(food.b12_mcg     ?? 0) * servingMultiplier,
-      zinc_mg:     Number(food.zinc_mg     ?? 0) * servingMultiplier,
     })
 
     if (error) throw new Error(error.message)

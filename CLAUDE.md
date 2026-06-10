@@ -31,14 +31,14 @@ A multi-user health & fitness tracking PWA. Users sign up, complete a short onbo
 
 ### `foods` (custom food library)
 - id, name, brand (nullable), serving_size_g, serving_description (e.g. "1 scoop", "1 paratha")
-- calories, protein_g, carbs_g, fat_g, fiber_g, iron_mg, calcium_mg, b12_mcg, zinc_mg
+- calories, protein_g, carbs_g, fat_g, fiber_g
 - category, notes
 - is_custom (bool), created_by (FK to profiles, nullable for global foods)
 
 ### `meals`
 - id, user_id, food_id (FK), date, time (timestamp), meal_type (enum: breakfast/lunch/dinner/snack/supplement)
 - serving_multiplier (numeric, e.g. 1.5 = 1.5 servings)
-- calories, protein_g, carbs_g, fat_g, fiber_g, iron_mg, calcium_mg, b12_mcg, zinc_mg (denormalised — calculated at insert)
+- calories, protein_g, carbs_g, fat_g, fiber_g (denormalised — calculated at insert)
 
 ### `workouts`
 - id, user_id, date, type (enum: strength/yoga/cardio/hiit/walk-run/mobility/striking/rest)
@@ -618,3 +618,22 @@ Share as image:
 Verified: build clean (34 routes), `test:sw` 26/26, share-card render eyeballed via a temp no-auth route (since removed) — branding/tints/streak all correct; unauthenticated request returns 401.
 
 ### Session 30 — wrapped 2026-06-11
+
+### Session 31 — 2026-06-11
+**Share-text URL + micronutrient removal + 22 Indian foods seeded.**
+
+Share image:
+- [x] **`share-button.tsx`** — share text now ends with `Track yours: https://health-tracker-six-gilt.vercel.app`. URL deliberately placed in `text` (not the `url` field) — WhatsApp and most targets drop `url` when files are attached but keep links in text clickable.
+
+Micronutrients removed (iron / calcium / B12 / zinc — **fiber kept** per user decision):
+- [x] **UI/actions** — meals page (Micronutrients section deleted, fibre stays in the macro grid), `meals/actions.ts` (no micro denormalisation on insert), `foods-actions.ts` (custom-food type + insert + USDA nutrient mapping trimmed to kcal/P/C/F/fiber), `new-food-panel.tsx` ("+ Add micros" toggle gone), profile targets form/page/action (micros card gone, fibre target stays; unused `parseFloat_` helper deleted).
+- [x] **`0010_remove_micros.sql`** — drops the 4 columns from `foods` + `meals` and the 4 `daily_*_target` columns from `profiles`; rebuilds `daily_summaries` view without micro totals (`fiber_total` kept). View must drop before columns (dependency). Export route unaffected (`select('*')`).
+- [x] CLAUDE.md schema section updated.
+
+Food library:
+- [x] **`0011_seed_indian_foods.sql`** — 22 global foods with estimated macros per requested serving (IFCT/USDA averages + Lay's/Real labels): idli, medu vada, sambar, namkeen vermicelli, dal makhani, mix veg, aloo beans, veg momos (8 pc), spring roll, Lays salted 50g, makhana plain + ghee-roasted, veg paneer sandwich, kadhi chawal, rajma chawal, chole kulche, aloo kulcha, paneer kulcha, sweet lassi, Real mix fruit juice, mango shake, banana shake (250ml variant).
+- [x] **3 skipped as already in 0005** with the same serving: Paneer Butter Masala (1 katori), Paneer Paratha (1 piece), Bhindi Sabzi (1 katori).
+
+**User action items:** run `0010_remove_micros.sql` (⚠️ permanently deletes logged micro data) then `0011_seed_indian_foods.sql` in Supabase SQL Editor. App code tolerates either order vs deploy.
+
+### Session 31 — wrapped 2026-06-11

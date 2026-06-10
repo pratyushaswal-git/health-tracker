@@ -13,10 +13,6 @@ export type Targets = {
   daily_fat_target: number
   daily_fiber_target: number
   daily_water_glasses_target: number
-  daily_iron_target_mg: number
-  daily_calcium_target_mg: number
-  daily_b12_target_mcg: number
-  daily_zinc_target_mg: number
 }
 
 export function TargetsForm({ targets }: { targets: Targets }) {
@@ -45,23 +41,6 @@ export function TargetsForm({ targets }: { targets: Targets }) {
           </Field>
           <Field label="Fibre (g)">
             <NumberInput name="daily_fiber_target" value={targets.daily_fiber_target} />
-          </Field>
-        </div>
-      </Card>
-
-      <Card title="Daily targets · micros">
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Iron (mg)">
-            <NumberInput name="daily_iron_target_mg" value={targets.daily_iron_target_mg} step="0.1" />
-          </Field>
-          <Field label="Calcium (mg)">
-            <NumberInput name="daily_calcium_target_mg" value={targets.daily_calcium_target_mg} />
-          </Field>
-          <Field label="Vitamin B12 (mcg)">
-            <NumberInput name="daily_b12_target_mcg" value={targets.daily_b12_target_mcg} step="0.1" />
-          </Field>
-          <Field label="Zinc (mg)">
-            <NumberInput name="daily_zinc_target_mg" value={targets.daily_zinc_target_mg} step="0.1" />
           </Field>
         </div>
       </Card>

@@ -10,10 +10,6 @@ const fallback: Targets = {
   daily_fat_target: 70,
   daily_fiber_target: 30,
   daily_water_glasses_target: 16,
-  daily_iron_target_mg: 8,
-  daily_calcium_target_mg: 1000,
-  daily_b12_target_mcg: 2.4,
-  daily_zinc_target_mg: 11,
 }
 
 export default async function TargetsPage() {
@@ -24,7 +20,7 @@ export default async function TargetsPage() {
   const { data: profile } = await supabase
     .from('profiles')
     .select(
-      'daily_calorie_target, daily_protein_target, daily_carbs_target, daily_fat_target, daily_fiber_target, daily_water_glasses_target, daily_iron_target_mg, daily_calcium_target_mg, daily_b12_target_mcg, daily_zinc_target_mg',
+      'daily_calorie_target, daily_protein_target, daily_carbs_target, daily_fat_target, daily_fiber_target, daily_water_glasses_target',
     )
     .eq('id', user.id)
     .single()
@@ -36,10 +32,6 @@ export default async function TargetsPage() {
     daily_fat_target:           Number(profile?.daily_fat_target           ?? fallback.daily_fat_target),
     daily_fiber_target:         Number(profile?.daily_fiber_target         ?? fallback.daily_fiber_target),
     daily_water_glasses_target: Number(profile?.daily_water_glasses_target ?? fallback.daily_water_glasses_target),
-    daily_iron_target_mg:       Number(profile?.daily_iron_target_mg       ?? fallback.daily_iron_target_mg),
-    daily_calcium_target_mg:    Number(profile?.daily_calcium_target_mg    ?? fallback.daily_calcium_target_mg),
-    daily_b12_target_mcg:       Number(profile?.daily_b12_target_mcg       ?? fallback.daily_b12_target_mcg),
-    daily_zinc_target_mg:       Number(profile?.daily_zinc_target_mg       ?? fallback.daily_zinc_target_mg),
   }
 
   return (
