@@ -8,6 +8,7 @@ import { SavedToast } from '../_components/saved-toast'
 import { DeleteConfirm } from '../_components/delete-confirm'
 import { runWithOfflineFallback } from '@/lib/offline/actions'
 import { todayIST } from '@/lib/date'
+import { Field, TextInput, SubmitButton } from '@/app/_components/ui'
 
 export type MeasurementEntry = {
   date: string
@@ -105,24 +106,23 @@ export function MeasurementsForm({
       <form action={formAction} className="bg-surface border border-border rounded-xl p-4 space-y-3">
         <h2 className="text-xs uppercase tracking-widest text-fg-muted">{heading}</h2>
 
-        <div>
-          <label className="block text-xs text-fg-muted mb-1.5">Date</label>
-          <input
+        <Field label="Date">
+          <TextInput
             type="date"
             name="date"
+            mono
             value={date}
             max={today}
             onChange={(e) => setDate(e.target.value || today)}
-            className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
           />
-        </div>
+        </Field>
 
         <div className="grid grid-cols-3 gap-3">
-          <div>
-            <label className="block text-xs text-fg-muted mb-1.5">Waist</label>
-            <input
+          <Field label="Waist">
+            <TextInput
               type="number"
               name="waist_cm"
+              mono
               value={waist}
               onChange={(e) => setWaist(e.target.value)}
               step="0.1"
@@ -130,14 +130,13 @@ export function MeasurementsForm({
               max="500"
               inputMode="decimal"
               placeholder="—"
-              className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
             />
-          </div>
-          <div>
-            <label className="block text-xs text-fg-muted mb-1.5">Chest</label>
-            <input
+          </Field>
+          <Field label="Chest">
+            <TextInput
               type="number"
               name="chest_cm"
+              mono
               value={chest}
               onChange={(e) => setChest(e.target.value)}
               step="0.1"
@@ -145,14 +144,13 @@ export function MeasurementsForm({
               max="500"
               inputMode="decimal"
               placeholder="—"
-              className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
             />
-          </div>
-          <div>
-            <label className="block text-xs text-fg-muted mb-1.5">Arms</label>
-            <input
+          </Field>
+          <Field label="Arms">
+            <TextInput
               type="number"
               name="arms_cm"
+              mono
               value={arms}
               onChange={(e) => setArms(e.target.value)}
               step="0.1"
@@ -160,23 +158,18 @@ export function MeasurementsForm({
               max="500"
               inputMode="decimal"
               placeholder="—"
-              className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
             />
-          </div>
+          </Field>
         </div>
 
         <SavedToast ok={state.ok} message={state.message} resultKey={state.key} />
 
-        <button
-          type="submit"
-          disabled={isPending}
-          className="w-full bg-accent text-bg font-semibold rounded-md py-2.5 hover:opacity-90 transition-opacity disabled:opacity-60 flex items-center justify-center gap-1.5"
-        >
-          {isPending
-            ? <span className="h-4 w-4 rounded-full border-2 border-bg/30 border-t-bg animate-spin" />
-            : <Ruler size={16} />}
-          {isPending ? 'Saving…' : existing ? 'Update' : 'Save'}
-        </button>
+        <SubmitButton
+          isPending={isPending}
+          size="md"
+          icon={<Ruler size={16} />}
+          label={existing ? 'Update' : 'Save'}
+        />
       </form>
 
       {existing && (

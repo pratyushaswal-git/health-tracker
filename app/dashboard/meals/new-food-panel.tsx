@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { Globe, Loader2, Pencil, Plus, Search, X } from 'lucide-react'
+import { TextInput, Select, SearchInput } from '@/app/_components/ui'
 import {
   createCustomFood,
   importUsdaFood,
@@ -148,79 +149,73 @@ function ManualForm({ onSaved }: { onSaved: (food: SimpleFood) => void }) {
       }}
     >
       <Field label="Name *">
-        <input
-          type="text" required value={name} onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Methi Paratha" className={inputCls}
+        <TextInput
+          tone="compact" type="text" required value={name} onChange={(e) => setName(e.target.value)}
+          placeholder="e.g. Methi Paratha"
         />
       </Field>
 
       <div className="grid grid-cols-2 gap-2">
         <Field label="Brand">
-          <input
-            type="text" value={brand} onChange={(e) => setBrand(e.target.value)}
-            placeholder="optional" className={inputCls}
+          <TextInput
+            tone="compact" type="text" value={brand} onChange={(e) => setBrand(e.target.value)}
+            placeholder="optional"
           />
         </Field>
         <Field label="Category">
-          <select
-            value={category} onChange={(e) => setCategory(e.target.value)}
-            className={`${inputCls} capitalize`}
+          <Select
+            tone="compact" value={category} onChange={(e) => setCategory(e.target.value)}
+            className="capitalize"
           >
             {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          </Select>
         </Field>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <Field label="Serving size (g) *">
-          <input
-            type="number" required min="0.1" step="0.1" inputMode="decimal"
+          <TextInput
+            tone="compact" mono type="number" required min="0.1" step="0.1" inputMode="decimal"
             value={servingSize} onChange={(e) => setServingSize(e.target.value)}
-            className={`${inputCls} font-mono`}
           />
         </Field>
         <Field label="Serving description">
-          <input
-            type="text" value={servingDescription} onChange={(e) => setServingDescription(e.target.value)}
-            placeholder='e.g. "1 piece"' className={inputCls}
+          <TextInput
+            tone="compact" type="text" value={servingDescription} onChange={(e) => setServingDescription(e.target.value)}
+            placeholder='e.g. "1 piece"'
           />
         </Field>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <Field label="Calories *">
-          <input
-            type="number" required min="0" step="0.1" inputMode="decimal"
+          <TextInput
+            tone="compact" mono type="number" required min="0" step="0.1" inputMode="decimal"
             value={calories} onChange={(e) => setCalories(e.target.value)}
-            className={`${inputCls} font-mono`}
           />
         </Field>
         <Field label="Protein (g)">
-          <input
-            type="number" min="0" step="0.1" inputMode="decimal"
+          <TextInput
+            tone="compact" mono type="number" min="0" step="0.1" inputMode="decimal"
             value={protein} onChange={(e) => setProtein(e.target.value)}
-            className={`${inputCls} font-mono`}
           />
         </Field>
         <Field label="Carbs (g)">
-          <input
-            type="number" min="0" step="0.1" inputMode="decimal"
+          <TextInput
+            tone="compact" mono type="number" min="0" step="0.1" inputMode="decimal"
             value={carbs} onChange={(e) => setCarbs(e.target.value)}
-            className={`${inputCls} font-mono`}
           />
         </Field>
         <Field label="Fat (g)">
-          <input
-            type="number" min="0" step="0.1" inputMode="decimal"
+          <TextInput
+            tone="compact" mono type="number" min="0" step="0.1" inputMode="decimal"
             value={fat} onChange={(e) => setFat(e.target.value)}
-            className={`${inputCls} font-mono`}
           />
         </Field>
         <Field label="Fibre (g)">
-          <input
-            type="number" min="0" step="0.1" inputMode="decimal"
+          <TextInput
+            tone="compact" mono type="number" min="0" step="0.1" inputMode="decimal"
             value={fiber} onChange={(e) => setFiber(e.target.value)}
-            className={`${inputCls} font-mono`}
           />
         </Field>
       </div>
@@ -277,10 +272,10 @@ function UsdaSearch({ onImported }: { onImported: (food: SimpleFood) => void }) 
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted" />
-          <input
-            type="search"
+        <div className="flex-1">
+          <SearchInput
+            tone="compact"
+            iconSize={14}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -290,7 +285,6 @@ function UsdaSearch({ onImported }: { onImported: (food: SimpleFood) => void }) 
               }
             }}
             placeholder="Search USDA: chicken, almond, banana…"
-            className="w-full bg-surface border border-border rounded-md pl-8 pr-3 py-2 text-sm focus:outline-none focus:border-accent"
           />
         </div>
         <button
@@ -360,9 +354,6 @@ function UsdaSearch({ onImported }: { onImported: (food: SimpleFood) => void }) 
 // ============================================================================
 // Helpers
 // ============================================================================
-const inputCls =
-  'w-full bg-surface border border-border rounded-md px-2.5 py-2 text-sm text-fg focus:outline-none focus:border-accent'
-
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">

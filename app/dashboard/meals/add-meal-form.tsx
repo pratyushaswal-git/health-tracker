@@ -1,8 +1,9 @@
 'use client'
 
 import { useActionState, useEffect, useMemo, useState } from 'react'
-import { Plus, Search, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { addMeal } from './actions'
+import { Chip, Field, SearchInput, Select, SubmitButton, TextInput } from '@/app/_components/ui'
 import type { SimpleFood } from './foods-actions'
 import { initialFormState, type FormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
@@ -138,13 +139,13 @@ export function AddMealForm({
           <>
             {categories.length > 0 && (
               <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
-                <CategoryChip
+                <Chip
                   active={activeCategory === null}
                   onClick={() => setActiveCategory(null)}
                   label="All"
                 />
                 {categories.map((c) => (
-                  <CategoryChip
+                  <Chip
                     key={c}
                     active={activeCategory === c}
                     onClick={() => setActiveCategory(activeCategory === c ? null : c)}
@@ -154,21 +155,15 @@ export function AddMealForm({
               </div>
             )}
 
-            <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={
-                  activeCategory
-                    ? `Search ${activeCategory}…`
-                    : 'Search Pintola, dal, paratha…'
-                }
-                autoComplete="off"
-                className="w-full bg-bg border border-border rounded-md pl-9 pr-3 py-2.5 text-fg focus:outline-none focus:border-accent"
-              />
-            </div>
+            <SearchInput
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                activeCategory
+                  ? `Search ${activeCategory}…`
+                  : 'Search Pintola, dal, paratha…'
+              }
+            />
 
             {filtered.length > 0 && (
               <ul className="bg-bg border border-border rounded-md overflow-hidden max-h-64 overflow-y-auto">
@@ -210,32 +205,30 @@ export function AddMealForm({
 
       {/* Servings + meal type */}
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-xs text-fg-muted mb-1.5">Servings</label>
-          <input
+        <Field label="Servings">
+          <TextInput
             type="number"
             name="serving_multiplier"
+            mono
             value={servings}
             onChange={(e) => setServings(e.target.value)}
             min="0.1"
             step="0.1"
             inputMode="decimal"
-            className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
           />
-        </div>
-        <div>
-          <label className="block text-xs text-fg-muted mb-1.5">Type</label>
-          <select
+        </Field>
+        <Field label="Type">
+          <Select
             name="meal_type"
             value={mealType}
             onChange={(e) => setMealType(e.target.value as typeof MEAL_TYPES[number])}
-            className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg focus:outline-none focus:border-accent capitalize"
+            className="capitalize"
           >
             {MEAL_TYPES.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
       </div>
 
       <div className="flex items-center justify-between text-xs text-fg-muted">
@@ -245,38 +238,14 @@ export function AddMealForm({
 
       <SavedToast ok={state.ok} message={state.message} resultKey={state.key} />
 
-      <button
-        type="submit"
-        disabled={isPending || !selected}
-        className="w-full bg-accent text-bg font-semibold rounded-md py-2.5 hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-1.5"
-      >
-        {isPending
-          ? <span className="h-4 w-4 rounded-full border-2 border-bg/30 border-t-bg animate-spin" />
-          : <Plus size={16} />}
-        {isPending ? 'Adding…' : 'Add meal'}
-      </button>
+      <SubmitButton
+        isPending={isPending}
+        disabled={!selected}
+        size="md"
+        icon={<Plus size={16} />}
+        label="Add meal"
+        pendingLabel="Adding…"
+      />
     </form>
-  )
-}
-
-function CategoryChip({
-  active, onClick, label,
-}: {
-  active: boolean
-  onClick: () => void
-  label: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`shrink-0 px-3 py-1 rounded-full text-xs capitalize border transition-colors ${
-        active
-          ? 'bg-accent text-bg border-accent font-semibold'
-          : 'bg-bg text-fg-muted border-border hover:text-fg hover:border-fg-muted'
-      }`}
-    >
-      {label}
-    </button>
   )
 }
