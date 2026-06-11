@@ -679,3 +679,30 @@ R1's `Field error` plumbing (aria-invalid/aria-describedby) already covers inlin
 Build clean; `test:sw` 26/26.
 
 ### Session 33 — wrapped 2026-06-11
+
+### Session 34 — 2026-06-11
+**Revamp R3 — Meals overhaul pt 1: recents, frequents, repeat-yesterday, smart defaults, search ranking. No migration.**
+
+All derived from existing `meals` history — zero schema change.
+
+Page ([meals/page.tsx](app/dashboard/meals/page.tsx)):
+- [x] One added query to the existing `Promise.all`: last 30 days of `food_id, date, time` (newest-first). Derived in JS:
+  - **recents** — distinct food, most-recent first, top 8.
+  - **frequents** — by log count desc, deduped against recents, top 8.
+  - **hadYesterday** — any history row dated yesterday (drives the repeat button).
+- [x] **Smart default meal type** — computed from the IST wall-clock hour server-side (<11 breakfast, <16 lunch, <21 dinner, else snack) and passed down, so the Type picker opens on the likely meal.
+
+Server action ([meals/actions.ts](app/dashboard/meals/actions.ts)):
+- [x] **`repeatYesterday()`** — re-inserts every meal from yesterday onto today, recomputing macros fresh from the current `foods` rows (not copied from yesterday's denormalised values, so edited foods stay correct); silently skips foods deleted since. Returns `{ ok, count }`.
+
+Form ([add-meal-form.tsx](app/dashboard/meals/add-meal-form.tsx)):
+- [x] **Idle state now useful** — previously rendered nothing with no query; now shows **Recent** + **Frequent** sections (extracted `FoodRow` + `FoodSection`, one-tap select).
+- [x] **Scored search ranking** — replaced the all-words-substring filter with `scoreFood`: prefix-of-name (3) > word-boundary in name (2) > substring (1), plus a +0.5 boost for recents/frequents; sorted by score then name, 12 cap.
+- [x] Default meal type wired into the picker.
+
+List ([meals-today.tsx](app/dashboard/meals/meals-today.tsx)):
+- [x] **"Repeat yesterday's meals"** button in the empty state (only when `hadYesterday`), `useTransition` + `tap()`/`success()` haptics + inline error; relies on the action's `revalidatePath` to refresh.
+
+Build clean; `test:sw` 26/26.
+
+### Session 34 — wrapped 2026-06-11

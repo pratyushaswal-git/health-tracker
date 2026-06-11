@@ -1,9 +1,22 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
+import { addDays } from '@/lib/streaks'
 import { TrackerHeader } from '../_components/tracker-header'
 import { MealsToday, type MealRow } from './meals-today'
 import { getFoods } from './foods-actions'
+import type { Food } from './add-meal-form'
+
+const HISTORY_DAYS = 30
+
+// Smart default meal type from the IST wall-clock hour, so the picker opens on
+// the meal the user is most likely logging right now.
+function defaultMealTypeForHour(hour: number): string {
+  if (hour < 11) return 'breakfast'
+  if (hour < 16) return 'lunch'
+  if (hour < 21) return 'dinner'
+  return 'snack'
+}
 
 export default async function MealsPage() {
   const supabase = await createClient()
@@ -11,10 +24,12 @@ export default async function MealsPage() {
   if (!user) redirect('/login')
 
   const today = todayIST()
+  const historyStart = addDays(today, -HISTORY_DAYS)
 
   const [
     { data: profile },
     { data: meals },
+    { data: history },
     foods,
   ] = await Promise.all([
     supabase
@@ -32,8 +47,55 @@ export default async function MealsPage() {
       .eq('user_id', user.id)
       .eq('date', today)
       .order('time', { ascending: true }),
+    // Last 30 days of logs (newest first) for recents / frequents / repeat.
+    supabase
+      .from('meals')
+      .select('food_id, date, time')
+      .eq('user_id', user.id)
+      .gte('date', historyStart)
+      .order('time', { ascending: false }),
     getFoods(),
   ])
+
+  // ---- Derive recents, frequents, and "did yesterday have meals" -----------
+  const foodById = new Map((foods as Food[]).map((f) => [f.id, f]))
+  const hist = history ?? []
+  const yesterday = addDays(today, -1)
+  const hadYesterday = hist.some((r) => r.date === yesterday)
+
+  // Recents: distinct food, most-recent first (history is already newest-first).
+  const recentSeen = new Set<string>()
+  const recents: Food[] = []
+  for (const r of hist) {
+    if (!r.food_id || recentSeen.has(r.food_id)) continue
+    recentSeen.add(r.food_id)
+    const f = foodById.get(r.food_id)
+    if (f) recents.push(f)
+    if (recents.length >= 8) break
+  }
+
+  // Frequents: by log count desc, excluding anything already in recents.
+  const counts = new Map<string, number>()
+  for (const r of hist) {
+    if (!r.food_id) continue
+    counts.set(r.food_id, (counts.get(r.food_id) ?? 0) + 1)
+  }
+  const frequents: Food[] = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([id]) => id)
+    .filter((id) => !recentSeen.has(id))
+    .map((id) => foodById.get(id))
+    .filter((f): f is Food => Boolean(f))
+    .slice(0, 8)
+
+  const istHour = Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      hour12: false,
+    }).format(new Date()),
+  )
+  const defaultMealType = defaultMealTypeForHour(istHour)
 
   // Normalise the Supabase nested-relation shape (foods may come back as an
   // array or a single object) into the flat MealRow the client list expects.
@@ -114,7 +176,14 @@ export default async function MealsPage() {
           )
         })()}
 
-        <MealsToday foods={foods} initialMeals={initialMeals} />
+        <MealsToday
+          foods={foods}
+          initialMeals={initialMeals}
+          recents={recents}
+          frequents={frequents}
+          hadYesterday={hadYesterday}
+          defaultMealType={defaultMealType}
+        />
       </div>
     </main>
   )
