@@ -639,7 +639,7 @@ Food library:
 ### Session 31 — wrapped 2026-06-11
 
 ### Session 32 — 2026-06-11
-**Revamp R1 (partial) — UI foundation: design tokens + shared primitives.**
+**Revamp R1 — UI foundation: design tokens + shared primitives. (Completed across two pushes.)**
 
 Full revamp roadmap planned this session (R1–R6, plan at `~/.claude/plans/now-lets-make-a-hazy-quasar.md`): R1 UI foundation → R2 UX polish (empty states/a11y/spinners) → R3 meals recents/frequents/repeat-yesterday → R4 meals favorites (one migration) → R5 security hardening (headers/CSP report-only, offline-queue whitelist, validation sweep, timing-safe cron, rate limits) → R6 speed. Audit verdict: RLS + middleware verified sound (untouched); gaps are primitives duplication, contrast, meal friction, missing headers.
 
@@ -649,8 +649,14 @@ R1 shipped this session:
 - [x] **`profile/_form-ui.tsx`** → re-export shim (3 profile forms unchanged).
 - [x] **Migrated to primitives:** sleep-form, weight-form, measurements-form, workout-form, meditation manual-log-form, meals add-meal-form (incl. CategoryChip → shared `Chip`, search → `SearchInput`), new-food-panel (compact tone; local 10px-caps Field kept for visual parity).
 
-**R1 remainder (next session):** auth forms (login/signup/forgot/reset — `page` tone + `caps` labels), onboarding step-about/step-body, profile account-form/change-email-form/recalculate-section. Grep `focus:border-accent` to find stragglers.
+R1 completion (second push):
+- [x] **Auth forms** — login/signup/forgot/reset migrated to `Field caps` + `TextInput tone="page"` + shared `SubmitButton` (login's "Forgot?" link via the `labelRight` slot). Local Spinner/SubmitBtn duplicates deleted.
+- [x] **Onboarding** — step-about/step-body migrated; inline error `<p>`s replaced by `Field error` (gains `aria-invalid`/`aria-describedby`). Local Field helpers deleted.
+- [x] **Profile** — account-form, change-email-form, recalculate-section migrated (incl. its py-3 submit → `SubmitButton lg`). Local Field helper deleted.
+- [x] **Intentionally NOT migrated:** supplement-checklist's two inputs (distinct `rounded-lg text-sm placeholder:` style), change-email's read-only current-email input, delete-confirm/export-data-button focus classes (dialog buttons, not form inputs).
 
-Build clean; `test:sw` 26/26.
+Build clean; `test:sw` 26/26. Only pre-existing lint noise (project has never gated on lint).
+
+**Next: R2 — UX polish** (empty states via generalized `Empty`, remaining spinners, skip link, water-grid focus/aria, `Field error` wiring at validation sites, aria-live on dynamic values).
 
 ### Session 32 — wrapped 2026-06-11

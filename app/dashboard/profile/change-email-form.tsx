@@ -4,7 +4,7 @@ import { useActionState } from 'react'
 import { updateEmail } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
-import { Card, Field, SubmitButton } from './_form-ui'
+import { Card, Field, TextInput, SubmitButton } from '@/app/_components/ui'
 
 export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
   const [state, formAction, isPending] = useActionState(updateEmail, initialFormState)
@@ -21,13 +21,12 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
           />
         </Field>
         <Field label="New email">
-          <input
+          <TextInput
             type="email"
             name="email"
             required
             autoComplete="email"
             placeholder="you@example.com"
-            className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg focus:outline-none focus:border-accent"
           />
         </Field>
         <p className="text-xs text-fg-muted">

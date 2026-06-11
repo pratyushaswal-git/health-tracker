@@ -1,4 +1,5 @@
 import type { Sex } from '@/lib/calculations'
+import { Field, TextInput } from '@/app/_components/ui'
 
 type Props = {
   name: string
@@ -17,32 +18,29 @@ export function StepAbout({ name, age, sex, onChange, errors }: Props) {
       </div>
 
       <div className="space-y-4">
-        <Field label="Your name">
-          <input
+        <Field label="Your name" caps error={errors.name}>
+          <TextInput
             type="text"
             value={name}
             onChange={e => onChange('name', e.target.value)}
             placeholder="e.g. Pratyush"
-            className="w-full bg-bg border border-border rounded-md px-3 py-3 text-fg focus:outline-none focus:border-accent"
           />
-          {errors.name && <p className="text-xs text-red-400 mt-1">{errors.name}</p>}
         </Field>
 
-        <Field label="Age">
-          <input
+        <Field label="Age" caps error={errors.age}>
+          <TextInput
             type="number"
+            mono
             inputMode="numeric"
             value={age}
             onChange={e => onChange('age', e.target.value)}
             placeholder="e.g. 28"
             min="10"
             max="120"
-            className="w-full bg-bg border border-border rounded-md px-3 py-3 text-fg font-mono focus:outline-none focus:border-accent"
           />
-          {errors.age && <p className="text-xs text-red-400 mt-1">{errors.age}</p>}
         </Field>
 
-        <Field label="Biological sex">
+        <Field label="Biological sex" caps error={errors.sex}>
           <div className="grid grid-cols-2 gap-3">
             {(['male', 'female'] as const).map(s => (
               <label
@@ -65,18 +63,8 @@ export function StepAbout({ name, age, sex, onChange, errors }: Props) {
               </label>
             ))}
           </div>
-          {errors.sex && <p className="text-xs text-red-400 mt-1">{errors.sex}</p>}
         </Field>
       </div>
-    </div>
-  )
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="block text-xs text-fg-muted mb-1.5 uppercase tracking-widest">{label}</label>
-      {children}
     </div>
   )
 }
