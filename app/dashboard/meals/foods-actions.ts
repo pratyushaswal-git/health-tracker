@@ -91,7 +91,12 @@ export async function createCustomFood(
   input: CreateCustomFoodInput,
 ): Promise<{ ok: boolean; food?: SimpleFood; error?: string }> {
   try {
-    if (!input.name?.trim()) throw new Error('Name is required')
+    const name = input.name?.trim() ?? ''
+    if (!name) throw new Error('Name is required')
+    if (name.length > 120) throw new Error('Name is too long (max 120)')
+    if ((input.brand?.length ?? 0) > 120) throw new Error('Brand is too long (max 120)')
+    if ((input.serving_description?.length ?? 0) > 120) throw new Error('Serving description is too long (max 120)')
+    if ((input.notes?.length ?? 0) > 500) throw new Error('Notes are too long (max 500)')
     if (!Number.isFinite(input.serving_size_g) || input.serving_size_g <= 0) {
       throw new Error('Serving size must be > 0')
     }
@@ -106,7 +111,7 @@ export async function createCustomFood(
     const { data, error } = await supabase
       .from('foods')
       .insert({
-        name: input.name.trim(),
+        name,
         brand: input.brand?.trim() || null,
         category: input.category?.trim() || null,
         serving_size_g: input.serving_size_g,

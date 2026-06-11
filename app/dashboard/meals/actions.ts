@@ -6,6 +6,8 @@ import { todayIST } from '@/lib/date'
 import { addDays } from '@/lib/streaks'
 import { ok, fail, type FormState } from '../_components/form-state'
 
+const MEAL_TYPES = new Set(['breakfast', 'lunch', 'dinner', 'snack', 'supplement'])
+
 export async function addMeal(_prev: FormState, formData: FormData): Promise<FormState> {
   try {
     const foodId = String(formData.get('food_id') ?? '')
@@ -13,8 +15,9 @@ export async function addMeal(_prev: FormState, formData: FormData): Promise<For
     const servingMultiplier = Number(formData.get('serving_multiplier') ?? 1)
 
     if (!foodId) throw new Error('Pick a food')
-    if (!Number.isFinite(servingMultiplier) || servingMultiplier <= 0) {
-      throw new Error('Servings must be > 0')
+    if (!MEAL_TYPES.has(mealType)) throw new Error('Invalid meal type')
+    if (!Number.isFinite(servingMultiplier) || servingMultiplier <= 0 || servingMultiplier > 50) {
+      throw new Error('Servings must be between 0 and 50')
     }
 
     const supabase = await createClient()

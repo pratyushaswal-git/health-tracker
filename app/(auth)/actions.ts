@@ -21,9 +21,17 @@ export async function login(formData: FormData) {
 }
 
 export async function signup(formData: FormData) {
-  const email = String(formData.get('email') ?? '')
+  const email = String(formData.get('email') ?? '').trim()
   const password = String(formData.get('password') ?? '')
-  const name = String(formData.get('name') ?? '')
+  const name = String(formData.get('name') ?? '').trim().slice(0, 100)
+
+  const fail = (msg: string) =>
+    redirect(`/signup?error=${encodeURIComponent(msg)}`)
+
+  if (!email.includes('@')) fail('Enter a valid email')
+  // bcrypt truncates at 72 bytes; enforce a sane floor + that ceiling.
+  if (password.length < 8) fail('Password must be at least 8 characters')
+  if (password.length > 72) fail('Password must be 72 characters or fewer')
 
   const supabase = await createClient()
   const { error } = await supabase.auth.signUp({
@@ -75,8 +83,11 @@ export async function requestPasswordReset(formData: FormData) {
  */
 export async function updatePassword(formData: FormData) {
   const password = String(formData.get('password') ?? '')
-  if (password.length < 6) {
-    redirect('/reset-password?error=' + encodeURIComponent('Password must be at least 6 characters'))
+  if (password.length < 8) {
+    redirect('/reset-password?error=' + encodeURIComponent('Password must be at least 8 characters'))
+  }
+  if (password.length > 72) {
+    redirect('/reset-password?error=' + encodeURIComponent('Password must be 72 characters or fewer'))
   }
 
   const supabase = await createClient()

@@ -37,7 +37,9 @@ export async function updateAccount(
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error('Not authenticated')
 
-    const name = String(formData.get('name') ?? '').trim() || null
+    const raw = String(formData.get('name') ?? '').trim()
+    if (raw.length > 100) throw new Error('Name is too long (max 100)')
+    const name = raw || null
 
     const { error } = await supabase
       .from('profiles')
