@@ -30,6 +30,8 @@ export type MealRow = {
 export function MealsToday({
   foods,
   initialMeals,
+  favorites,
+  favoriteIds,
   recents,
   frequents,
   hadYesterday,
@@ -37,6 +39,8 @@ export function MealsToday({
 }: {
   foods: Food[]
   initialMeals: MealRow[]
+  favorites: Food[]
+  favoriteIds: string[]
   recents: Food[]
   frequents: Food[]
   hadYesterday: boolean
@@ -64,6 +68,8 @@ export function MealsToday({
     <>
       <AddMealForm
         foods={foods}
+        favorites={favorites}
+        favoriteIds={favoriteIds}
         recents={recents}
         frequents={frequents}
         defaultMealType={defaultMealType}

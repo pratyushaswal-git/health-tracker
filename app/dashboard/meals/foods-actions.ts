@@ -24,6 +24,55 @@ export type SimpleFood = {
   calories: number
 }
 
+// ----------------------------------------------------------------------------
+// Favorites
+// ----------------------------------------------------------------------------
+
+/** The current user's starred food ids (cached per render). */
+export const getFavoriteIds = cache(async (): Promise<string[]> => {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return []
+  const { data } = await supabase
+    .from('food_favorites')
+    .select('food_id')
+    .eq('user_id', user.id)
+  return (data ?? []).map((r) => r.food_id)
+})
+
+/**
+ * Toggles a food's favorite state for the current user. `next` is the desired
+ * state (true = favorite). Idempotent: inserting an existing favorite is a
+ * no-op via the (user_id, food_id) primary key.
+ */
+export async function toggleFavorite(
+  foodId: string,
+  next: boolean,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!foodId) return { ok: false, error: 'Missing food' }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Not authenticated' }
+
+  if (next) {
+    const { error } = await supabase
+      .from('food_favorites')
+      .upsert({ user_id: user.id, food_id: foodId }, { onConflict: 'user_id,food_id' })
+    if (error) return { ok: false, error: error.message }
+  } else {
+    const { error } = await supabase
+      .from('food_favorites')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('food_id', foodId)
+    if (error) return { ok: false, error: error.message }
+  }
+
+  revalidatePath('/dashboard/meals')
+  return { ok: true }
+}
+
 type CreateCustomFoodInput = {
   name: string
   brand?: string | null
