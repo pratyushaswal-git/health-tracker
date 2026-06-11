@@ -660,3 +660,22 @@ Build clean; `test:sw` 26/26. Only pre-existing lint noise (project has never ga
 **Next: R2 — UX polish** (empty states via generalized `Empty`, remaining spinners, skip link, water-grid focus/aria, `Field error` wiring at validation sites, aria-live on dynamic values).
 
 ### Session 32 — wrapped 2026-06-11
+
+### Session 33 — 2026-06-11
+**Revamp R2 — UX polish: empty states + a11y.**
+
+Empty states:
+- [x] **`_components/empty-state.tsx`** — shared `EmptyState` (optional lucide icon + label + optional hint; `compact` trims padding for inline lists, default `h-44` for chart placeholders).
+- [x] **Analytics** — local `Empty` in `charts.tsx` deleted; 3 chart placeholders (weight/meals/sleep) now use `EmptyState`.
+- [x] **Today-lists upgraded** from a plain centered `<p>` to `EmptyState` with icon + actionable hint: meals-today (UtensilsCrossed — "Search the library above…"), workout-today (Dumbbell — "Pick a type above…"), supplements (Pill — "Add your first one below.").
+
+A11y:
+- [x] **Skip link** — first focusable element in `dashboard/layout.tsx` (`sr-only` until focused), targets `#main-content`; the children wrapper gets `id="main-content"` + `tabIndex={-1}`.
+- [x] **Water grid** — glass buttons gain `aria-pressed={filled}`, cleaner `aria-label="Glass N of {target}"`, and a `focus-visible:ring-2 ring-accent` keyboard ring. Water count display gets `aria-live="polite"` so taps are announced.
+- [x] **CountUp** — the animating number is now `aria-hidden`; the final value is exposed once via an `sr-only` span, so screen readers read e.g. "1840" once instead of every animation frame.
+
+R1's `Field error` plumbing (aria-invalid/aria-describedby) already covers inline form-validation a11y; remaining server-action forms surface errors via `SavedToast` (`role="status"`, already present). Remaining submit spinners were all converted in R1.
+
+Build clean; `test:sw` 26/26.
+
+### Session 33 — wrapped 2026-06-11

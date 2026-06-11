@@ -1,7 +1,9 @@
 'use client'
 
 import { useOptimistic } from 'react'
+import { Dumbbell } from 'lucide-react'
 import { DeleteConfirm } from '../_components/delete-confirm'
+import { EmptyState } from '../_components/empty-state'
 import { WorkoutForm } from './workout-form'
 import { deleteWorkout } from './actions'
 
@@ -34,7 +36,12 @@ export function WorkoutToday({ initial }: { initial: WorkoutRow[] }) {
       <section className="space-y-2">
         <h2 className="text-xs uppercase tracking-widest text-fg-muted">Today</h2>
         {workouts.length === 0 ? (
-          <p className="text-sm text-fg-muted py-4 text-center">Nothing logged yet.</p>
+          <EmptyState
+            icon={Dumbbell}
+            label="No workouts logged today."
+            hint="Pick a type above and log your first session."
+            compact
+          />
         ) : (
           <ul className="space-y-2">
             {workouts.map((w) => (

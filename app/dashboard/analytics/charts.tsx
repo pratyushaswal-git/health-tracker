@@ -4,6 +4,7 @@ import {
   LineChart, Line, BarChart, Bar,
   XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, Cell,
 } from 'recharts'
+import { EmptyState } from '../_components/empty-state'
 
 const TOOLTIP_STYLE = {
   backgroundColor: '#141414',
@@ -26,7 +27,7 @@ export function WeightTrendChart({
   goal: number | null
 }) {
   if (data.length === 0) {
-    return <Empty label="No weight data in this range." />
+    return <EmptyState label="No weight data in this range." />
   }
 
   const values = data.map((d) => d.weight_kg)
@@ -83,7 +84,7 @@ export function CaloriesChart({
   target: number
 }) {
   if (data.length === 0) {
-    return <Empty label="No meals logged in this range." />
+    return <EmptyState label="No meals logged in this range." />
   }
 
   return (
@@ -126,7 +127,7 @@ export function SleepChart({
   target?: number
 }) {
   if (data.length === 0) {
-    return <Empty label="No sleep logged in this range." />
+    return <EmptyState label="No sleep logged in this range." />
   }
 
   return (
@@ -166,12 +167,3 @@ export function SleepChart({
   )
 }
 
-// ============================================================================
-
-function Empty({ label }: { label: string }) {
-  return (
-    <div className="h-44 flex items-center justify-center text-sm text-fg-muted">
-      {label}
-    </div>
-  )
-}
