@@ -12,9 +12,9 @@ export type DashboardProfile = {
  * Fetches the small slice of the profile the dashboard needs (greeting name,
  * water + calorie targets, onboarding gate).
  *
- * Wrapped in React cache() so the Greeting header, WaterCard, CaloriesCard
- * and CelebrationBanner all share ONE actual query per render — each runs its
- * own data fetch in parallel, but the profile lookup is deduplicated.
+ * Wrapped in React cache() so the Greeting header, the card grid (via
+ * getDailyStatus), the tip box, and the celebration banner all share ONE
+ * actual query per render — the profile lookup is deduplicated.
  */
 export const getDashboardProfile = cache(
   async (userId: string): Promise<DashboardProfile | null> => {
