@@ -1,13 +1,14 @@
 'use client'
 
 import { useActionState, useEffect, useMemo, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Plus, X, Star } from 'lucide-react'
 import { addMeal } from './actions'
+import { toggleFavorite, type SimpleFood } from './foods-actions'
 import { Chip, Field, SearchInput, Select, SubmitButton, TextInput } from '@/app/_components/ui'
-import type { SimpleFood } from './foods-actions'
 import { initialFormState, type FormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
 import { NewFoodPanel } from './new-food-panel'
+import { tap } from '@/lib/haptics'
 import type { MealRow } from './meals-today'
 
 export type Food = {
@@ -43,12 +44,16 @@ function scoreFood(f: Food, q: string, boost: number): number {
 
 export function AddMealForm({
   foods: initialFoods,
+  favorites = [],
+  favoriteIds = [],
   recents = [],
   frequents = [],
   defaultMealType = 'snack',
   onOptimisticAdd,
 }: {
   foods: Food[]
+  favorites?: Food[]
+  favoriteIds?: string[]
   recents?: Food[]
   frequents?: Food[]
   defaultMealType?: string
@@ -92,7 +97,34 @@ export function AddMealForm({
     return Array.from(set).sort()
   }, [foods])
 
-  // Foods the user logs often get a small ranking boost in search.
+  // Optimistic favorite set — starred ids update instantly on tap; the server
+  // reconciles via revalidation. Re-syncs if the server prop changes.
+  const [favSet, setFavSet] = useState<Set<string>>(() => new Set(favoriteIds))
+  useEffect(() => { setFavSet(new Set(favoriteIds)) }, [favoriteIds])
+
+  function toggleFav(foodId: string) {
+    tap()
+    const next = !favSet.has(foodId)
+    setFavSet((prev) => {
+      const s = new Set(prev)
+      if (next) s.add(foodId)
+      else s.delete(foodId)
+      return s
+    })
+    // Fire-and-forget; roll the optimistic state back if the server rejects.
+    toggleFavorite(foodId, next).then((res) => {
+      if (!res.ok) {
+        setFavSet((prev) => {
+          const s = new Set(prev)
+          if (next) s.delete(foodId)
+          else s.add(foodId)
+          return s
+        })
+      }
+    })
+  }
+
+  // Foods the user logs often (or has starred) get a ranking boost in search.
   const priorityIds = useMemo(
     () => new Set([...recents, ...frequents].map((f) => f.id)),
     [recents, frequents],
@@ -103,8 +135,10 @@ export function AddMealForm({
     let pool = foods
     if (activeCategory) pool = pool.filter((f) => f.category === activeCategory)
     if (q) {
+      const boost = (id: string) =>
+        (favSet.has(id) ? 1 : 0) + (priorityIds.has(id) ? 0.5 : 0)
       return pool
-        .map((f) => ({ f, s: scoreFood(f, q, priorityIds.has(f.id) ? 0.5 : 0) }))
+        .map((f) => ({ f, s: scoreFood(f, q, boost(f.id)) }))
         .filter((x) => x.s > 0)
         .sort((a, b) => b.s - a.s || a.f.name.localeCompare(b.f.name))
         .slice(0, 12)
@@ -113,7 +147,7 @@ export function AddMealForm({
     // With a category active and no query, show top 12 in that category
     if (activeCategory) return pool.slice(0, 12)
     return [] as Food[]
-  }, [query, foods, activeCategory, priorityIds])
+  }, [query, foods, activeCategory, priorityIds, favSet])
 
   // Idle = no search text and no category filter → show Recent / Frequent.
   const isIdle = !query.trim() && !activeCategory
@@ -207,13 +241,34 @@ export function AddMealForm({
 
             {isIdle ? (
               <>
+                {favorites.length > 0 && (
+                  <FoodSection
+                    label="Favorites"
+                    foods={favorites}
+                    onSelect={pick}
+                    favSet={favSet}
+                    onToggleFavorite={toggleFav}
+                  />
+                )}
                 {recents.length > 0 && (
-                  <FoodSection label="Recent" foods={recents} onSelect={pick} />
+                  <FoodSection
+                    label="Recent"
+                    foods={recents}
+                    onSelect={pick}
+                    favSet={favSet}
+                    onToggleFavorite={toggleFav}
+                  />
                 )}
                 {frequents.length > 0 && (
-                  <FoodSection label="Frequent" foods={frequents} onSelect={pick} />
+                  <FoodSection
+                    label="Frequent"
+                    foods={frequents}
+                    onSelect={pick}
+                    favSet={favSet}
+                    onToggleFavorite={toggleFav}
+                  />
                 )}
-                {recents.length === 0 && frequents.length === 0 && (
+                {favorites.length === 0 && recents.length === 0 && frequents.length === 0 && (
                   <p className="text-xs text-fg-muted px-1">
                     Search the library or add a new food below.
                   </p>
@@ -224,7 +279,13 @@ export function AddMealForm({
                 {filtered.length > 0 && (
                   <ul className="bg-bg border border-border rounded-md overflow-hidden max-h-64 overflow-y-auto">
                     {filtered.map((f) => (
-                      <FoodRow key={f.id} food={f} onSelect={pick} />
+                      <FoodRow
+                        key={f.id}
+                        food={f}
+                        onSelect={pick}
+                        isFavorite={favSet.has(f.id)}
+                        onToggleFavorite={toggleFav}
+                      />
                     ))}
                   </ul>
                 )}
@@ -289,14 +350,24 @@ export function AddMealForm({
 
 // ---- Food picker rows --------------------------------------------------------
 
-/** A single tappable food row (used in search results + recent/frequent). */
-function FoodRow({ food, onSelect }: { food: Food; onSelect: (f: Food) => void }) {
+/** A single tappable food row with a favorite star (search + recent/frequent). */
+function FoodRow({
+  food,
+  onSelect,
+  isFavorite,
+  onToggleFavorite,
+}: {
+  food: Food
+  onSelect: (f: Food) => void
+  isFavorite: boolean
+  onToggleFavorite: (id: string) => void
+}) {
   return (
-    <li>
+    <li className="flex items-center">
       <button
         type="button"
         onClick={() => onSelect(food)}
-        className="w-full text-left px-3 py-2.5 hover:bg-surface transition-colors flex items-center justify-between gap-3"
+        className="flex-1 min-w-0 text-left px-3 py-2.5 hover:bg-surface transition-colors flex items-center justify-between gap-3"
       >
         <div className="min-w-0">
           <p className="text-sm truncate">
@@ -310,26 +381,47 @@ function FoodRow({ food, onSelect }: { food: Food; onSelect: (f: Food) => void }
           {Math.round(food.calories)} kcal
         </span>
       </button>
+      <button
+        type="button"
+        onClick={() => onToggleFavorite(food.id)}
+        aria-label={isFavorite ? `Unfavorite ${food.name}` : `Favorite ${food.name}`}
+        aria-pressed={isFavorite}
+        className={`px-3 self-stretch flex items-center transition-colors ${
+          isFavorite ? 'text-accent' : 'text-fg-muted/50 hover:text-fg-muted'
+        }`}
+      >
+        <Star size={16} fill={isFavorite ? 'currentColor' : 'none'} />
+      </button>
     </li>
   )
 }
 
-/** A labelled group of food rows (Recent / Frequent). */
+/** A labelled group of food rows (Favorites / Recent / Frequent). */
 function FoodSection({
   label,
   foods,
   onSelect,
+  favSet,
+  onToggleFavorite,
 }: {
   label: string
   foods: Food[]
   onSelect: (f: Food) => void
+  favSet: Set<string>
+  onToggleFavorite: (id: string) => void
 }) {
   return (
     <div className="space-y-1">
       <p className="text-[10px] uppercase tracking-widest text-fg-muted px-1">{label}</p>
       <ul className="bg-bg border border-border rounded-md overflow-hidden">
         {foods.map((f) => (
-          <FoodRow key={f.id} food={f} onSelect={onSelect} />
+          <FoodRow
+            key={f.id}
+            food={f}
+            onSelect={onSelect}
+            isFavorite={favSet.has(f.id)}
+            onToggleFavorite={onToggleFavorite}
+          />
         ))}
       </ul>
     </div>

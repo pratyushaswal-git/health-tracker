@@ -706,3 +706,24 @@ List ([meals-today.tsx](app/dashboard/meals/meals-today.tsx)):
 Build clean; `test:sw` 26/26.
 
 ### Session 34 — wrapped 2026-06-11
+
+### Session 35 — 2026-06-11
+**Revamp R4 — Meals favorites. The one migration in the revamp roadmap.**
+
+DB:
+- [x] **`0012_food_favorites.sql`** — `food_favorites(user_id, food_id, created_at, PK(user_id,food_id))`, FK `food_id → foods` / `user_id → auth.users`, both `ON DELETE CASCADE`. Join table (not a column on `foods`) because foods are a shared global library. RLS: single `FOR ALL` own-rows policy (`auth.uid() = user_id` in USING + WITH CHECK). Index on `user_id`. **User must run this in Supabase SQL Editor.**
+
+Server ([foods-actions.ts](app/dashboard/meals/foods-actions.ts)):
+- [x] **`getFavoriteIds()`** — cached per render; returns the user's starred food ids.
+- [x] **`toggleFavorite(foodId, next)`** — upsert (idempotent via PK) or delete; revalidates `/dashboard/meals`.
+
+UI:
+- [x] **Page** ([meals/page.tsx](app/dashboard/meals/page.tsx)) — `getFavoriteIds()` added to the `Promise.all`; resolves a sorted `favorites: Food[]` and passes `favorites` + `favoriteIds` down.
+- [x] **Form** ([add-meal-form.tsx](app/dashboard/meals/add-meal-form.tsx)) — optimistic `favSet` (instant star toggle, rolls back on server error, haptic `tap()`); `FoodRow` restructured into a select-button + a separate star button (`aria-pressed`, `Star` filled when favorited); **Favorites** section renders above Recent/Frequent when idle; search ranking now adds **+1** for favorites (on top of +0.5 recents/frequents).
+- Favorites stay **online-only** (offline queue untouched), matching meals' existing stance.
+
+**User action item:** run `0012_food_favorites.sql` in Supabase SQL Editor. Degrades gracefully pre-migration — `getFavoriteIds` returns `[]` on the missing-table error (supabase-js returns `{data:null,error}`, doesn't throw), and `toggleFavorite` rolls back the optimistic star; no crash, favorites just don't persist until the table exists.
+
+Build clean; `test:sw` 26/26.
+
+### Session 35 — wrapped 2026-06-11

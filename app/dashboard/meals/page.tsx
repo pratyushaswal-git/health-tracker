@@ -4,7 +4,7 @@ import { todayIST } from '@/lib/date'
 import { addDays } from '@/lib/streaks'
 import { TrackerHeader } from '../_components/tracker-header'
 import { MealsToday, type MealRow } from './meals-today'
-import { getFoods } from './foods-actions'
+import { getFoods, getFavoriteIds } from './foods-actions'
 import type { Food } from './add-meal-form'
 
 const HISTORY_DAYS = 30
@@ -31,6 +31,7 @@ export default async function MealsPage() {
     { data: meals },
     { data: history },
     foods,
+    favoriteIds,
   ] = await Promise.all([
     supabase
       .from('profiles')
@@ -55,13 +56,20 @@ export default async function MealsPage() {
       .gte('date', historyStart)
       .order('time', { ascending: false }),
     getFoods(),
+    getFavoriteIds(),
   ])
 
-  // ---- Derive recents, frequents, and "did yesterday have meals" -----------
+  // ---- Derive favorites, recents, frequents, "did yesterday have meals" ----
   const foodById = new Map((foods as Food[]).map((f) => [f.id, f]))
   const hist = history ?? []
   const yesterday = addDays(today, -1)
   const hadYesterday = hist.some((r) => r.date === yesterday)
+
+  // Favorites: resolve starred ids to foods, alphabetical.
+  const favorites: Food[] = favoriteIds
+    .map((id) => foodById.get(id))
+    .filter((f): f is Food => Boolean(f))
+    .sort((a, b) => a.name.localeCompare(b.name))
 
   // Recents: distinct food, most-recent first (history is already newest-first).
   const recentSeen = new Set<string>()
@@ -179,6 +187,8 @@ export default async function MealsPage() {
         <MealsToday
           foods={foods}
           initialMeals={initialMeals}
+          favorites={favorites}
+          favoriteIds={favoriteIds}
           recents={recents}
           frequents={frequents}
           hadYesterday={hadYesterday}
