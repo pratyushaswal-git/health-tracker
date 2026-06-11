@@ -6,6 +6,7 @@ import { todayIST } from '@/lib/date'
 import { getDailyStatus } from '@/lib/dashboard/daily-status'
 import { getDashboardProfile } from '@/app/dashboard/_components/get-profile'
 import { addDays, allInDates, streakFromDates } from '@/lib/streaks'
+import { rateLimit } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
 
@@ -68,6 +69,14 @@ export async function GET() {
   const user = await getUser()
   if (!user) {
     return new Response('Unauthorized', { status: 401 })
+  }
+
+  const limit = rateLimit(`share-card:${user.id}`)
+  if (!limit.ok) {
+    return new Response('Too many requests', {
+      status: 429,
+      headers: { 'Retry-After': String(limit.retryAfter) },
+    })
   }
 
   const today = todayIST()

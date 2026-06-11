@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
+import { rateLimit } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -17,6 +18,14 @@ export async function GET() {
     return new Response(JSON.stringify({ error: 'Not authenticated' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
+  const limit = rateLimit(`export:${user.id}`)
+  if (!limit.ok) {
+    return new Response(JSON.stringify({ error: 'Too many requests' }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', 'Retry-After': String(limit.retryAfter) },
     })
   }
 

@@ -39,6 +39,22 @@ export function isOnline(): boolean {
   return navigator.onLine
 }
 
+// Defense in depth: a queued mutation is read from IndexedDB, which a
+// determined user could hand-edit. RLS already confines any write to the
+// signed-in user's own rows, but we also refuse to replay anything outside the
+// known tracker tables / ops so a tampered entry can't target, say, `profiles`.
+const ALLOWED_TABLES: ReadonlySet<string> = new Set([
+  'water_logs',
+  'sleep_logs',
+  'energy_logs',
+  'meditation_logs',
+  'weight_logs',
+  'measurements',
+  'workouts',
+  'supplement_logs',
+])
+const ALLOWED_OPS: ReadonlySet<Op> = new Set<Op>(['insert', 'upsert'])
+
 export type EnqueueArgs = {
   table: string
   op: Op
@@ -95,6 +111,13 @@ export async function drain(): Promise<{ flushed: number; failed: number }> {
   let failed = 0
 
   for (const m of pending) {
+    // Drop anything not on the known-good table/op allowlist — a tampered or
+    // stale-schema entry should never be replayed.
+    if (!ALLOWED_TABLES.has(m.table) || !ALLOWED_OPS.has(m.op)) {
+      console.warn(`Dropping disallowed queued mutation: ${m.op} ${m.table}`)
+      await removePending(m.id)
+      continue
+    }
     try {
       const payload = { ...m.payload, user_id: user.id }
       let result

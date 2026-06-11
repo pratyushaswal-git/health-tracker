@@ -727,3 +727,18 @@ UI:
 Build clean; `test:sw` 26/26.
 
 ### Session 35 — wrapped 2026-06-11
+
+### Session 36 — 2026-06-11
+**Revamp R5 — Security hardening. No RLS/middleware changes (both verified sound in the audit); pure defense-in-depth. No migration.**
+
+- [x] **Security headers** ([next.config.ts](next.config.ts) `headers()` for `/:path*`) — HSTS (`max-age=63072000; includeSubDomains`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()`. **CSP shipped as `Content-Security-Policy-Report-Only`** (default-src 'self'; script/style 'unsafe-inline'; connect-src 'self' + Supabase https/wss; frame-ancestors 'none'; base-uri/form-action 'self'; object-src 'none'). Report-Only first so we can confirm no violations in prod before flipping to enforce (SW + Next inline runtime + Tailwind inline styles are the risk).
+- [x] **Offline-queue whitelist** ([lib/offline/queue.ts](lib/offline/queue.ts) `drain()`) — replays only the 8 known tracker tables + `insert|upsert`; anything else (a hand-edited IDB entry targeting e.g. `profiles`) is dropped + `console.warn`'d. RLS already bounds writes to own rows; this is belt-and-braces.
+- [x] **Validation sweep** — signup password 8–72 (bcrypt's 72-byte ceiling) + email `@` check + name ≤100; reset-password floor 8 (form `minLength` + action); `addMeal` validates `meal_type` against the 5-value enum + `serving_multiplier ∈ (0,50]`; `createCustomFood` caps name/brand/serving_desc ≤120, notes ≤500; profile `updateAccount` name ≤100.
+- [x] **Timing-safe cron** ([api/cron/reminders](app/api/cron/reminders/route.ts)) — `crypto.timingSafeEqual` (length-guarded) replaces the `!==` string compare on the Bearer secret.
+- [x] **Rate limiting** ([lib/rate-limit.ts](lib/rate-limit.ts)) — in-memory per-user token bucket (5/min), applied to `/api/export` and `/api/share-card` → 429 + `Retry-After`. Per-lambda state, free-tier-safe; blunts a single hammering client (the endpoints are auth-gated, low-risk).
+
+**Follow-up (not this session):** after one clean prod deploy with no CSP report violations, flip `Content-Security-Policy-Report-Only` → `Content-Security-Policy` in next.config.ts to enforce. Test PWA install + offline before flipping.
+
+Build clean; `test:sw` 26/26.
+
+### Session 36 — wrapped 2026-06-11

@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { timingSafeEqual } from 'node:crypto'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendPush, type PushPayload } from '@/lib/push/web-push'
 import { todayIST } from '@/lib/date'
+
+/** Constant-time string compare — avoids leaking the secret via timing. */
+function safeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a)
+  const bb = Buffer.from(b)
+  if (ab.length !== bb.length) return false
+  return timingSafeEqual(ab, bb)
+}
 
 // web-push needs Node crypto — not the edge runtime. Always run fresh.
 export const runtime = 'nodejs'
@@ -19,8 +28,8 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET
-  const auth = req.headers.get('authorization')
-  if (!secret || auth !== `Bearer ${secret}`) {
+  const auth = req.headers.get('authorization') ?? ''
+  if (!secret || !safeEqual(auth, `Bearer ${secret}`)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
