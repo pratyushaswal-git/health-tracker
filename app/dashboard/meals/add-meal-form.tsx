@@ -21,16 +21,37 @@ export type Food = {
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack', 'supplement'] as const
 
-function foodMatches(f: Food, q: string): boolean {
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * Relevance score for a food against a query. 0 = no match (filtered out).
+ * prefix-of-name (3) > word-boundary in name (2) > substring anywhere (1).
+ * `boost` lifts foods the user logs often (recents / frequents).
+ */
+function scoreFood(f: Food, q: string, boost: number): number {
+  const name = f.name.toLowerCase()
   const haystack = `${f.name} ${f.brand ?? ''}`.toLowerCase()
-  return q.split(/\s+/).filter(Boolean).every((word) => haystack.includes(word))
+  const words = q.split(/\s+/).filter(Boolean)
+  if (!words.every((w) => haystack.includes(w))) return 0
+  let score = 1
+  if (name.startsWith(q)) score = 3
+  else if (new RegExp(`\\b${escapeRegex(q)}`).test(name)) score = 2
+  return score + boost
 }
 
 export function AddMealForm({
   foods: initialFoods,
+  recents = [],
+  frequents = [],
+  defaultMealType = 'snack',
   onOptimisticAdd,
 }: {
   foods: Food[]
+  recents?: Food[]
+  frequents?: Food[]
+  defaultMealType?: string
   onOptimisticAdd?: (row: MealRow) => void
 }) {
   const [state, formAction, isPending] = useActionState(
@@ -60,7 +81,7 @@ export function AddMealForm({
 
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Food | null>(null)
-  const [mealType, setMealType] = useState<typeof MEAL_TYPES[number]>('snack')
+  const [mealType, setMealType] = useState<string>(defaultMealType)
   const [servings, setServings] = useState('1')
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
 
@@ -71,17 +92,31 @@ export function AddMealForm({
     return Array.from(set).sort()
   }, [foods])
 
+  // Foods the user logs often get a small ranking boost in search.
+  const priorityIds = useMemo(
+    () => new Set([...recents, ...frequents].map((f) => f.id)),
+    [recents, frequents],
+  )
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     let pool = foods
     if (activeCategory) pool = pool.filter((f) => f.category === activeCategory)
     if (q) {
-      return pool.filter((f) => foodMatches(f, q)).slice(0, 12)
+      return pool
+        .map((f) => ({ f, s: scoreFood(f, q, priorityIds.has(f.id) ? 0.5 : 0) }))
+        .filter((x) => x.s > 0)
+        .sort((a, b) => b.s - a.s || a.f.name.localeCompare(b.f.name))
+        .slice(0, 12)
+        .map((x) => x.f)
     }
     // With a category active and no query, show top 12 in that category
     if (activeCategory) return pool.slice(0, 12)
     return [] as Food[]
-  }, [query, foods, activeCategory])
+  }, [query, foods, activeCategory, priorityIds])
+
+  // Idle = no search text and no category filter → show Recent / Frequent.
+  const isIdle = !query.trim() && !activeCategory
 
   const projected = selected ? selected.calories * Number(servings || 0) : 0
 
@@ -93,6 +128,11 @@ export function AddMealForm({
       setServings('1')
     }
   }, [state.ok, state.key])
+
+  function pick(f: Food) {
+    setSelected(f)
+    setQuery('')
+  }
 
   function handleNewFood(food: SimpleFood) {
     // Inject into the local list and auto-select. Page revalidation will reconcile.
@@ -165,36 +205,33 @@ export function AddMealForm({
               }
             />
 
-            {filtered.length > 0 && (
-              <ul className="bg-bg border border-border rounded-md overflow-hidden max-h-64 overflow-y-auto">
-                {filtered.map((f) => (
-                  <li key={f.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelected(f)
-                        setQuery('')
-                      }}
-                      className="w-full text-left px-3 py-2.5 hover:bg-surface transition-colors flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm truncate">
-                          {f.brand ? `${f.brand} — ` : ''}{f.name}
-                        </p>
-                        {f.serving_description && (
-                          <p className="text-xs text-fg-muted truncate">{f.serving_description}</p>
-                        )}
-                      </div>
-                      <span className="font-mono text-xs text-fg-muted shrink-0">
-                        {Math.round(f.calories)} kcal
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {query.trim() && filtered.length === 0 && (
-              <p className="text-xs text-fg-muted px-1">No foods match "{query}".</p>
+            {isIdle ? (
+              <>
+                {recents.length > 0 && (
+                  <FoodSection label="Recent" foods={recents} onSelect={pick} />
+                )}
+                {frequents.length > 0 && (
+                  <FoodSection label="Frequent" foods={frequents} onSelect={pick} />
+                )}
+                {recents.length === 0 && frequents.length === 0 && (
+                  <p className="text-xs text-fg-muted px-1">
+                    Search the library or add a new food below.
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                {filtered.length > 0 && (
+                  <ul className="bg-bg border border-border rounded-md overflow-hidden max-h-64 overflow-y-auto">
+                    {filtered.map((f) => (
+                      <FoodRow key={f.id} food={f} onSelect={pick} />
+                    ))}
+                  </ul>
+                )}
+                {query.trim() && filtered.length === 0 && (
+                  <p className="text-xs text-fg-muted px-1">No foods match &quot;{query}&quot;.</p>
+                )}
+              </>
             )}
 
             <NewFoodPanel onCreated={handleNewFood} />
@@ -221,7 +258,7 @@ export function AddMealForm({
           <Select
             name="meal_type"
             value={mealType}
-            onChange={(e) => setMealType(e.target.value as typeof MEAL_TYPES[number])}
+            onChange={(e) => setMealType(e.target.value)}
             className="capitalize"
           >
             {MEAL_TYPES.map((t) => (
@@ -247,5 +284,54 @@ export function AddMealForm({
         pendingLabel="Adding…"
       />
     </form>
+  )
+}
+
+// ---- Food picker rows --------------------------------------------------------
+
+/** A single tappable food row (used in search results + recent/frequent). */
+function FoodRow({ food, onSelect }: { food: Food; onSelect: (f: Food) => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(food)}
+        className="w-full text-left px-3 py-2.5 hover:bg-surface transition-colors flex items-center justify-between gap-3"
+      >
+        <div className="min-w-0">
+          <p className="text-sm truncate">
+            {food.brand ? `${food.brand} — ` : ''}{food.name}
+          </p>
+          {food.serving_description && (
+            <p className="text-xs text-fg-muted truncate">{food.serving_description}</p>
+          )}
+        </div>
+        <span className="font-mono text-xs text-fg-muted shrink-0">
+          {Math.round(food.calories)} kcal
+        </span>
+      </button>
+    </li>
+  )
+}
+
+/** A labelled group of food rows (Recent / Frequent). */
+function FoodSection({
+  label,
+  foods,
+  onSelect,
+}: {
+  label: string
+  foods: Food[]
+  onSelect: (f: Food) => void
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="text-[10px] uppercase tracking-widest text-fg-muted px-1">{label}</p>
+      <ul className="bg-bg border border-border rounded-md overflow-hidden">
+        {foods.map((f) => (
+          <FoodRow key={f.id} food={f} onSelect={onSelect} />
+        ))}
+      </ul>
+    </div>
   )
 }
