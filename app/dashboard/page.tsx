@@ -4,11 +4,7 @@ import { redirect } from 'next/navigation'
 import { getUser } from '@/lib/supabase/server'
 import { todayIST } from '@/lib/date'
 import { getDashboardProfile } from './_components/get-profile'
-import {
-  WaterCard, CaloriesCard, WorkoutCard, SleepCard,
-  EnergyCard, MeditationCard,
-  SupplementsCard, CardSkeleton, WideCardSkeleton,
-} from './_components/dashboard-cards'
+import { DashboardCards, DashboardCardsSkeleton } from './_components/dashboard-cards'
 import { CelebrationBanner } from './_components/celebration-banner'
 import { DailyTip } from './_components/daily-tip'
 import { ShareButton } from './_components/share-button'
@@ -61,38 +57,15 @@ export default async function DashboardPage() {
           </Suspense>
         </header>
 
-        <section className="grid grid-cols-2 gap-3">
-          {/* Water spans full width */}
-          <div className="col-span-2">
-            <Suspense fallback={<WideCardSkeleton />}>
-              <WaterCard userId={user.id} today={today} />
-            </Suspense>
-          </div>
-          <Suspense fallback={<CardSkeleton />}>
-            <CaloriesCard userId={user.id} today={today} />
-          </Suspense>
-          <Suspense fallback={<CardSkeleton />}>
-            <WorkoutCard userId={user.id} today={today} />
-          </Suspense>
-          <Suspense fallback={<CardSkeleton />}>
-            <SleepCard userId={user.id} today={today} />
-          </Suspense>
-          <Suspense fallback={<CardSkeleton />}>
-            <EnergyCard userId={user.id} today={today} />
-          </Suspense>
-          <Suspense fallback={<CardSkeleton />}>
-            <MeditationCard userId={user.id} today={today} />
-          </Suspense>
-          <Suspense fallback={<CardSkeleton />}>
-            <SupplementsCard userId={user.id} today={today} />
-          </Suspense>
-        </section>
+        {/* The whole grid streams from one cached getDailyStatus batch. */}
+        <Suspense fallback={<DashboardCardsSkeleton />}>
+          <DashboardCards userId={user.id} today={today} />
+        </Suspense>
 
-        {/* Tip and celebration are mutually exclusive (inverse on allDone). */}
+        {/* Tip and celebration are mutually exclusive (inverse on allDone) and
+            read the same cached status — one boundary, they resolve together. */}
         <Suspense fallback={null}>
           <DailyTip userId={user.id} today={today} />
-        </Suspense>
-        <Suspense fallback={null}>
           <CelebrationBanner userId={user.id} today={today} />
         </Suspense>
 

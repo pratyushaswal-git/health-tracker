@@ -742,3 +742,21 @@ Build clean; `test:sw` 26/26.
 Build clean; `test:sw` 26/26.
 
 ### Session 36 — wrapped 2026-06-11
+
+### Session 37 — 2026-06-11
+**Revamp R6 — Speed. Final roadmap phase. No migration.**
+
+Key win — **stop double-querying the dashboard**: every card used to run its own per-tracker Supabase query AND the tip box + celebration banner re-queried the same data via `getDailyStatus` — roughly 2× the round-trips for identical data.
+
+- [x] **Cards now read the cached `getDailyStatus`** — [dashboard-cards.tsx](app/dashboard/_components/dashboard-cards.tsx) rewritten: the 7 per-card async components (each with its own query) collapsed into one `DashboardCards` server component that awaits `getDailyStatus(userId, today)` once and renders all cards from it. `CardUI` (incl. the Session-30 calorie fix) + skeletons unchanged. Since `getDailyStatus` is `cache()`'d, the card grid + tip + banner share ONE batch per render. Net: ~9 duplicate per-tracker queries eliminated (~24 → ~16 distinct dashboard queries; the cut is the entire duplicated card layer).
+- [x] **`DashboardCardsSkeleton`** — the whole grid streams behind one Suspense boundary (water wide + 6 card skeletons) instead of 7 separate boundaries. All cards resolve together off the flat parallel `Promise.all` (co-located bom1↔ap-south-1, so wall-clock is ~same or better with half the queries gone).
+- [x] **Tip + celebration share one boundary** ([page.tsx](app/dashboard/page.tsx)) — both await the same cached status and are mutually exclusive, so they're under a single `<Suspense>`.
+- [x] **Prefetch audit** — `BottomNav` already uses default `<Link>` prefetch on all three tabs; analytics CTA intentionally keeps `prefetch={false}`. No change.
+- [x] **PPR** — deliberately skipped (Next 16 churn + free-tier caution), per plan.
+- [x] Comment in [get-profile.ts](app/dashboard/_components/get-profile.ts) updated to the new consumer set.
+
+Build clean; `test:sw` 26/26.
+
+**Revamp roadmap R1–R6 COMPLETE.** Open follow-ups: (1) flip CSP `Report-Only` → enforce after a clean prod deploy with no violations (test PWA install + offline first); (2) backdating logs on energy/meditation/sleep/workout (deferred since Session 26).
+
+### Session 37 — wrapped 2026-06-11
