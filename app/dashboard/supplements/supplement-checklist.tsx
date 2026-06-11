@@ -1,13 +1,14 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Check, X, Plus, Loader2 } from 'lucide-react'
+import { Check, X, Plus, Loader2, Pill } from 'lucide-react'
 import {
   toggleSupplement,
   addSupplement,
   archiveSupplement,
   type SupplementDef,
 } from './actions'
+import { EmptyState } from '../_components/empty-state'
 import { enqueueWrite, isOnline } from '@/lib/offline/queue'
 import { tap } from '@/lib/haptics'
 
@@ -116,11 +117,12 @@ export function SupplementChecklist({ supplements: initial, takenIds: initialTak
 
       {/* Checklist */}
       {totalCount === 0 ? (
-        <div className="py-10 text-center text-sm text-fg-muted">
-          No supplements added yet.
-          <br />
-          Add your first one below.
-        </div>
+        <EmptyState
+          icon={Pill}
+          label="No supplements added yet."
+          hint="Add your first one below."
+          compact
+        />
       ) : (
         <ul className="space-y-2">
           {supplements.map((s) => {

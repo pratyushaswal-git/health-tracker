@@ -64,5 +64,12 @@ export function CountUp({
     }
   }, [value, isNumeric, numeric, decimalPlaces])
 
-  return <span className={className}>{displayed}</span>
+  // The animated number would spam assistive tech with every frame, so hide
+  // the visual span from AT and expose the final value once via sr-only text.
+  return (
+    <span className={className}>
+      <span aria-hidden="true">{displayed}</span>
+      <span className="sr-only">{value}</span>
+    </span>
+  )
 }

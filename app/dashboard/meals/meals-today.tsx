@@ -1,7 +1,9 @@
 'use client'
 
 import { useOptimistic } from 'react'
+import { UtensilsCrossed } from 'lucide-react'
 import { DeleteConfirm } from '../_components/delete-confirm'
+import { EmptyState } from '../_components/empty-state'
 import { AddMealForm, type Food } from './add-meal-form'
 import { deleteMeal } from './actions'
 
@@ -43,7 +45,12 @@ export function MealsToday({
       <section className="space-y-2">
         <h2 className="text-xs uppercase tracking-widest text-fg-muted">Today&apos;s meals</h2>
         {meals.length === 0 ? (
-          <p className="text-sm text-fg-muted py-4 text-center">Nothing logged yet.</p>
+          <EmptyState
+            icon={UtensilsCrossed}
+            label="No meals logged today."
+            hint="Search the library above to add your first one."
+            compact
+          />
         ) : (
           <ul className="space-y-2">
             {meals.map((m) => (

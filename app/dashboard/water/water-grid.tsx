@@ -106,7 +106,13 @@ export function WaterGrid({
   return (
     <div>
       <div className="mb-8 flex items-baseline gap-3">
-        <span className="font-mono text-5xl font-bold leading-none">{count}</span>
+        <span
+          className="font-mono text-5xl font-bold leading-none"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {count}
+        </span>
         <span className="text-fg-muted text-sm">/ {target} glasses</span>
         <span className="ml-auto flex items-center gap-1.5">
           {isSaving && (
@@ -156,8 +162,9 @@ export function WaterGrid({
               type="button"
               onClick={() => handleTap(i)}
               // No disabled — taps are always accepted; saves are debounced in background
-              aria-label={`Glass ${i + 1}${filled ? ', filled' : ', empty'}`}
-              className={`aspect-square rounded-xl border transition-all flex items-center justify-center min-h-[64px] active:scale-90 ${
+              aria-label={`Glass ${i + 1} of ${target}`}
+              aria-pressed={filled}
+              className={`aspect-square rounded-xl border transition-all flex items-center justify-center min-h-[64px] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${
                 filled
                   ? 'bg-accent/10 border-accent text-accent'
                   : 'bg-surface border-border text-fg-muted active:bg-surface/80'
