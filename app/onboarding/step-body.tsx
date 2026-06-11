@@ -1,3 +1,5 @@
+import { Field, TextInput } from '@/app/_components/ui'
+
 type Props = {
   weightKg: string
   heightCm: string
@@ -14,9 +16,10 @@ export function StepBody({ weightKg, heightCm, onChange, errors }: Props) {
       </div>
 
       <div className="space-y-4">
-        <Field label="Current weight (kg)">
-          <input
+        <Field label="Current weight (kg)" caps error={errors.weightKg}>
+          <TextInput
             type="number"
+            mono
             inputMode="decimal"
             value={weightKg}
             onChange={e => onChange('weightKg', e.target.value)}
@@ -24,14 +27,13 @@ export function StepBody({ weightKg, heightCm, onChange, errors }: Props) {
             min="20"
             max="500"
             step="0.1"
-            className="w-full bg-bg border border-border rounded-md px-3 py-3 text-fg font-mono focus:outline-none focus:border-accent"
           />
-          {errors.weightKg && <p className="text-xs text-red-400 mt-1">{errors.weightKg}</p>}
         </Field>
 
-        <Field label="Height (cm)">
-          <input
+        <Field label="Height (cm)" caps error={errors.heightCm}>
+          <TextInput
             type="number"
+            mono
             inputMode="decimal"
             value={heightCm}
             onChange={e => onChange('heightCm', e.target.value)}
@@ -39,20 +41,9 @@ export function StepBody({ weightKg, heightCm, onChange, errors }: Props) {
             min="50"
             max="300"
             step="0.1"
-            className="w-full bg-bg border border-border rounded-md px-3 py-3 text-fg font-mono focus:outline-none focus:border-accent"
           />
-          {errors.heightCm && <p className="text-xs text-red-400 mt-1">{errors.heightCm}</p>}
         </Field>
       </div>
-    </div>
-  )
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="block text-xs text-fg-muted mb-1.5 uppercase tracking-widest">{label}</label>
-      {children}
     </div>
   )
 }

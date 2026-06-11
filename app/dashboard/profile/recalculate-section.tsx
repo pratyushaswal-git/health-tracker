@@ -6,6 +6,7 @@ import { recalculateGoals } from './actions'
 import { initialFormState } from '../_components/form-state'
 import { SavedToast } from '../_components/saved-toast'
 import type { Sex, ActivityLevel, FitnessGoal } from '@/lib/calculations'
+import { Field, TextInput, SubmitButton } from '@/app/_components/ui'
 
 const GOALS: { value: FitnessGoal; label: string; sub: string }[] = [
   { value: 'lose_fast',   label: 'Lose fast',    sub: '−0.5 kg/week' },
@@ -73,18 +74,18 @@ export function RecalculateSection({
 
           {/* Age + Sex */}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Age">
-              <input
+            <Field label="Age" caps>
+              <TextInput
                 type="number"
                 name="age"
+                mono
                 defaultValue={currentAge ?? ''}
                 placeholder="e.g. 28"
                 min="10" max="120"
                 inputMode="numeric"
-                className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
               />
             </Field>
-            <Field label="Sex">
+            <Field label="Sex" caps>
               <div className="grid grid-cols-2 gap-1.5">
                 {(['male', 'female'] as const).map(s => (
                   <label
@@ -107,32 +108,32 @@ export function RecalculateSection({
 
           {/* Weight + Height */}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Weight (kg)">
-              <input
+            <Field label="Weight (kg)" caps>
+              <TextInput
                 type="number"
                 name="weightKg"
+                mono
                 defaultValue={currentWeight ?? ''}
                 placeholder="e.g. 95"
                 step="0.1" min="20" max="500"
                 inputMode="decimal"
-                className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
               />
             </Field>
-            <Field label="Height (cm)">
-              <input
+            <Field label="Height (cm)" caps>
+              <TextInput
                 type="number"
                 name="heightCm"
+                mono
                 defaultValue={currentHeight ?? ''}
                 placeholder="e.g. 174"
                 step="0.1" min="50" max="300"
                 inputMode="decimal"
-                className="w-full bg-bg border border-border rounded-md px-3 py-2.5 text-fg font-mono focus:outline-none focus:border-accent"
               />
             </Field>
           </div>
 
           {/* Goal */}
-          <Field label="Goal">
+          <Field label="Goal" caps>
             <div className="grid grid-cols-2 gap-2">
               {GOALS.map(g => (
                 <label
@@ -154,7 +155,7 @@ export function RecalculateSection({
           </Field>
 
           {/* Activity level */}
-          <Field label="Activity level">
+          <Field label="Activity level" caps>
             <div className="space-y-1.5">
               {LEVELS.map(l => (
                 <label
@@ -179,27 +180,14 @@ export function RecalculateSection({
 
           <SavedToast ok={state.ok} message={state.message} resultKey={state.key} />
 
-          <button
-            type="submit"
-            disabled={isPending}
-            className="w-full bg-accent text-bg font-semibold rounded-md py-3 hover:opacity-90 transition-opacity disabled:opacity-60 flex items-center justify-center gap-1.5"
-          >
-            {isPending
-              ? <span className="h-4 w-4 rounded-full border-2 border-bg/30 border-t-bg animate-spin" />
-              : <RefreshCw size={15} />}
-            {isPending ? 'Recalculating…' : 'Recalculate my targets'}
-          </button>
+          <SubmitButton
+            isPending={isPending}
+            icon={<RefreshCw size={15} />}
+            label="Recalculate my targets"
+            pendingLabel="Recalculating…"
+          />
         </form>
       )}
     </section>
-  )
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="block text-xs text-fg-muted mb-1.5 uppercase tracking-widest">{label}</label>
-      {children}
-    </div>
   )
 }
