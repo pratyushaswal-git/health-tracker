@@ -770,3 +770,21 @@ Build clean; `test:sw` 26/26.
 Build clean.
 
 ### Session 38 — wrapped 2026-06-11
+
+### Session 39 — 2026-06-17
+**Share card — glossy "refined premium" redesign.**
+
+The share PNG ([api/share-card/route.tsx](app/api/share-card/route.tsx)) looked flat (solid bg, flat tiles, plain borders, Satori's default sans). Refreshed it within Satori's CSS subset (gradients / box-shadow / text gradient — no blur/filter):
+
+- [x] **Bundled Geist + Geist Mono** — 4 OFL TTFs (Geist Regular/Bold, GeistMono Medium/Bold) committed under `app/api/share-card/fonts/`, sourced from the `vercel/geist-font` repo. Loaded once, module-cached via `readFile` (mirrors `getIconDataUrl`), passed to `ImageResponse.fonts`. Wrapped in try/catch → falls back to system sans if a read fails (never 500s). Text uses `Geist`; all numerals use `Geist Mono`.
+- [x] **Atmospheric background** — layered radial-gradient accent glow behind the hero + faint cool depth glow bottom-right, over `#0a0a0a`, plus a subtle inset 1px frame.
+- [x] **Glassy tiles** — gradient sheen (top highlight) + `box-shadow` (drop shadow for lift + inset top bevel); done tiles get an accent gradient fill, accent border, accent outer glow, and a check glyph (top-right). Pending tiles stay dark glass.
+- [x] **Streak hero** — flame wrapped with a radial glow disc behind it; streak number is gradient text (`backgroundClip:'text'`, bright→accent) with a glow `textShadow`, in Geist Mono. Streak-0 "Today's check-in" headline gets the same gradient+glow.
+- [x] **Header/footer polish** — icon accent ring; gradient hairline divider; URL in a bordered accent pill.
+- [x] Card `MUTED` bumped `#888` → `#a1a1a1` to match the app's R1 token.
+- [x] Card JSX extracted into a private `renderShareCard(data)` (GET still gathers data/auth/rate-limit/streak). Verified via a **temporary mock-data preview route** (since removed) at two states (streak 12 + streak 0) — both render glossy, Geist Mono numerals correct, 7-tile + footer layout fits 1080×1350 with no clipping.
+- Note: the progress-bar idea from the plan was dropped — with 7 tiles it risked overflowing the fixed-height canvas; the gradient/glow/glass treatment carries the premium feel without it.
+
+Build clean (34 routes); `test:sw` 26/26.
+
+### Session 39 — wrapped 2026-06-17

@@ -13,10 +13,11 @@ export const runtime = 'nodejs'
 const ACCENT = '#c8ff00'
 const BG = '#0a0a0a'
 const SURFACE = '#141414'
-const BORDER = '#262626'
 const FG = '#f0f0f0'
-const MUTED = '#888888'
+const MUTED = '#a1a1a1'
 const STREAK_WINDOW = 90
+
+const FONT_DIR = join(process.cwd(), 'app', 'api', 'share-card', 'fonts')
 
 // Module-cached so the icon is read from disk once, not on every share.
 let iconDataUrl: string | null = null
@@ -28,6 +29,37 @@ async function getIconDataUrl(): Promise<string | null> {
     return iconDataUrl
   } catch {
     return null
+  }
+}
+
+type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 700; style: 'normal' }
+
+// Bundled Geist + Geist Mono TTFs (OFL). Read once, module-cached. If any read
+// fails the route still renders with Satori's built-in sans (never 500s).
+let fontsCache: Font[] | null = null
+async function getFonts(): Promise<Font[]> {
+  if (fontsCache) return fontsCache
+  try {
+    const read = async (file: string) => {
+      const buf = await readFile(join(FONT_DIR, file))
+      // Slice to a clean ArrayBuffer (Buffer may be a view into a larger pool).
+      return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
+    }
+    const [geist, geistBold, mono, monoBold] = await Promise.all([
+      read('Geist-Regular.ttf'),
+      read('Geist-Bold.ttf'),
+      read('GeistMono-Medium.ttf'),
+      read('GeistMono-Bold.ttf'),
+    ])
+    fontsCache = [
+      { name: 'Geist', data: geist, weight: 400, style: 'normal' },
+      { name: 'Geist', data: geistBold, weight: 700, style: 'normal' },
+      { name: 'Geist Mono', data: mono, weight: 500, style: 'normal' },
+      { name: 'Geist Mono', data: monoBold, weight: 700, style: 'normal' },
+    ]
+    return fontsCache
+  } catch {
+    return []
   }
 }
 
@@ -65,6 +97,15 @@ function Flame({ size = 64, color = ACCENT }: { size?: number; color?: string })
   )
 }
 
+// Accent check for completed tiles.
+function Check({ size = 30 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={ACCENT} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  )
+}
+
 export async function GET() {
   const user = await getUser()
   if (!user) {
@@ -87,16 +128,15 @@ export async function GET() {
     timeZone: 'Asia/Kolkata',
   })
 
-  const [status, profile, streak, icon] = await Promise.all([
+  const [status, profile, streak] = await Promise.all([
     getDailyStatus(user.id, today),
     getDashboardProfile(user.id),
     computeStreak(user.id, today),
-    getIconDataUrl(),
   ])
 
   const name = profile?.name ?? null
 
-  const tiles: { label: string; value: string; sub: string; done: boolean }[] = [
+  const tiles: Tile[] = [
     {
       label: 'WATER',
       value: String(status.water.count),
@@ -149,8 +189,34 @@ export async function GET() {
     })
   }
 
+  return renderShareCard({
+    dateLabel,
+    name,
+    tiles,
+    streak,
+    allDone: status.allDone,
+    doneCount: status.doneCount,
+    totalChecks: status.totalChecks,
+  })
+}
+
+type Tile = { label: string; value: string; sub: string; done: boolean }
+
+type CardData = {
+  dateLabel: string
+  name: string | null
+  tiles: Tile[]
+  streak: number
+  allDone: boolean
+  doneCount: number
+  totalChecks: number
+}
+
+// The card visual, parameterised (kept separate from the GET data-gathering).
+async function renderShareCard(d: CardData) {
+  const [icon, fonts] = await Promise.all([getIconDataUrl(), getFonts()])
+  const { dateLabel, name, tiles, streak, allDone, doneCount, totalChecks } = d
   const hasStreak = streak > 0
-  const allDone = status.allDone
 
   return new ImageResponse(
     (
@@ -161,16 +227,27 @@ export async function GET() {
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: BG,
+          // Atmospheric accent glow behind the hero, fading to black, plus a
+          // faint cool depth glow bottom-right.
+          backgroundImage:
+            'radial-gradient(120% 75% at 22% 16%, rgba(200,255,0,0.16), rgba(200,255,0,0) 55%), radial-gradient(90% 60% at 100% 100%, rgba(255,255,255,0.045), rgba(255,255,255,0) 60%)',
           color: FG,
           padding: '72px',
-          fontFamily: 'sans-serif',
+          fontFamily: 'Geist',
+          boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.04)',
         }}
       >
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
           {icon && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={icon} width={72} height={72} style={{ borderRadius: '18px' }} alt="" />
+            <img
+              src={icon}
+              width={72}
+              height={72}
+              style={{ borderRadius: '18px', boxShadow: '0 0 24px rgba(200,255,0,0.22)' }}
+              alt=""
+            />
           )}
           <div style={{ display: 'flex', flexDirection: 'column', marginLeft: '20px' }}>
             <span style={{ fontSize: '34px', fontWeight: 700, letterSpacing: '-0.5px' }}>
@@ -185,20 +262,46 @@ export async function GET() {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            marginTop: '96px',
-            marginBottom: '24px',
+            marginTop: '60px',
+            marginBottom: '16px',
           }}
         >
           {hasStreak ? (
             <div style={{ display: 'flex', alignItems: 'center' }}>
-              <Flame size={110} />
+              {/* Flame with a soft glow disc behind it */}
+              <div
+                style={{
+                  display: 'flex',
+                  position: 'relative',
+                  width: '150px',
+                  height: '150px',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <div
+                  style={{
+                    position: 'absolute',
+                    width: '150px',
+                    height: '150px',
+                    backgroundImage:
+                      'radial-gradient(circle, rgba(200,255,0,0.45), rgba(200,255,0,0) 70%)',
+                  }}
+                />
+                <Flame size={104} />
+              </div>
               <span
                 style={{
-                  fontSize: '180px',
-                  fontWeight: 800,
-                  color: ACCENT,
+                  fontSize: '170px',
+                  fontWeight: 700,
+                  fontFamily: 'Geist Mono',
                   lineHeight: 1,
-                  marginLeft: '12px',
+                  marginLeft: '6px',
+                  backgroundImage: 'linear-gradient(180deg, #f4ffb4, #c8ff00)',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  color: 'transparent',
+                  textShadow: '0 0 44px rgba(200,255,0,0.45)',
                 }}
               >
                 {streak}
@@ -209,21 +312,32 @@ export async function GET() {
                   fontWeight: 700,
                   color: FG,
                   marginLeft: '28px',
-                  marginTop: '70px',
+                  marginTop: '64px',
                 }}
               >
                 day streak
               </span>
             </div>
           ) : (
-            <span style={{ fontSize: '96px', fontWeight: 800, color: ACCENT, lineHeight: 1 }}>
+            <span
+              style={{
+                fontSize: '92px',
+                fontWeight: 700,
+                lineHeight: 1.05,
+                backgroundImage: 'linear-gradient(180deg, #f4ffb4, #c8ff00)',
+                backgroundClip: 'text',
+                WebkitBackgroundClip: 'text',
+                color: 'transparent',
+                textShadow: '0 0 40px rgba(200,255,0,0.4)',
+              }}
+            >
               Today&apos;s check-in
             </span>
           )}
-          <span style={{ fontSize: '40px', color: MUTED, marginTop: '28px' }}>
+          <span style={{ fontSize: '38px', color: MUTED, marginTop: '26px' }}>
             {allDone
               ? `${name ? name + ' is' : 'All'} all in for today — every check-in done.`
-              : `${status.doneCount} of ${status.totalChecks} check-ins logged today.`}
+              : `${doneCount} of ${totalChecks} check-ins logged today.`}
           </span>
         </div>
 
@@ -232,7 +346,7 @@ export async function GET() {
           style={{
             display: 'flex',
             flexWrap: 'wrap',
-            marginTop: '24px',
+            marginTop: '16px',
             width: '100%',
           }}
         >
@@ -244,26 +358,53 @@ export async function GET() {
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 width: '447px',
-                height: '180px',
+                height: '164px',
                 margin: '0 18px 18px 0',
-                padding: '28px 30px',
-                borderRadius: '24px',
-                border: `2px solid ${t.done ? ACCENT : BORDER}`,
-                backgroundColor: t.done ? 'rgba(200,255,0,0.07)' : SURFACE,
+                padding: '26px 30px',
+                borderRadius: '26px',
+                border: t.done ? '1px solid rgba(200,255,0,0.55)' : '1px solid #2c2c2c',
+                backgroundColor: SURFACE,
+                // Glassy sheen (top highlight) + done tiles get an accent fill;
+                // box-shadow adds lift + a beveled inset edge, accent glow when done.
+                backgroundImage: t.done
+                  ? 'linear-gradient(180deg, rgba(200,255,0,0.16), rgba(200,255,0,0.04))'
+                  : 'linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0))',
+                boxShadow: t.done
+                  ? '0 0 38px rgba(200,255,0,0.20), inset 0 1px 0 rgba(255,255,255,0.12)'
+                  : '0 10px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.07)',
               }}
             >
-              <span
+              <div
                 style={{
-                  fontSize: '24px',
-                  letterSpacing: '3px',
-                  color: t.done ? ACCENT : MUTED,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  width: '100%',
                 }}
               >
-                {t.label}
-              </span>
+                <span
+                  style={{
+                    fontSize: '24px',
+                    letterSpacing: '3px',
+                    color: t.done ? ACCENT : MUTED,
+                  }}
+                >
+                  {t.label}
+                </span>
+                {t.done && <Check size={28} />}
+              </div>
               <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                <span style={{ fontSize: '64px', fontWeight: 800, lineHeight: 1 }}>{t.value}</span>
-                <span style={{ fontSize: '26px', color: MUTED, marginLeft: '14px' }}>{t.sub}</span>
+                <span
+                  style={{
+                    fontSize: '60px',
+                    fontWeight: 700,
+                    fontFamily: 'Geist Mono',
+                    lineHeight: 1,
+                  }}
+                >
+                  {t.value}
+                </span>
+                <span style={{ fontSize: '25px', color: MUTED, marginLeft: '14px' }}>{t.sub}</span>
               </div>
             </div>
           ))}
@@ -273,24 +414,52 @@ export async function GET() {
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            flexDirection: 'column',
             marginTop: 'auto',
-            paddingTop: '32px',
-            borderTop: `2px solid ${BORDER}`,
             width: '100%',
           }}
         >
-          <span style={{ fontSize: '28px', color: FG }}>Track your health, one tap at a time.</span>
-          <span style={{ fontSize: '28px', fontWeight: 700, color: ACCENT }}>
-            health-tracker-six-gilt.vercel.app
-          </span>
+          {/* Gradient hairline */}
+          <div
+            style={{
+              height: '2px',
+              width: '100%',
+              backgroundImage:
+                'linear-gradient(90deg, rgba(200,255,0,0), rgba(200,255,0,0.4), rgba(200,255,0,0))',
+            }}
+          />
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginTop: '30px',
+              width: '100%',
+            }}
+          >
+            <span style={{ fontSize: '28px', color: FG }}>Track your health, one tap at a time.</span>
+            <span
+              style={{
+                display: 'flex',
+                fontSize: '26px',
+                fontWeight: 700,
+                color: ACCENT,
+                border: '1px solid rgba(200,255,0,0.4)',
+                borderRadius: '999px',
+                padding: '10px 22px',
+                backgroundColor: 'rgba(200,255,0,0.06)',
+              }}
+            >
+              health-tracker-six-gilt.vercel.app
+            </span>
+          </div>
         </div>
       </div>
     ),
     {
       width: 1080,
       height: 1350,
+      fonts: fonts.length ? fonts : undefined,
     },
   )
 }
