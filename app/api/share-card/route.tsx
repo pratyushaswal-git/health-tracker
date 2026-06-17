@@ -268,35 +268,14 @@ async function renderShareCard(d: CardData) {
         >
           {hasStreak ? (
             <div style={{ display: 'flex', alignItems: 'center' }}>
-              {/* Flame with a soft glow disc behind it */}
-              <div
-                style={{
-                  display: 'flex',
-                  position: 'relative',
-                  width: '150px',
-                  height: '150px',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <div
-                  style={{
-                    position: 'absolute',
-                    width: '150px',
-                    height: '150px',
-                    backgroundImage:
-                      'radial-gradient(circle, rgba(200,255,0,0.45), rgba(200,255,0,0) 70%)',
-                  }}
-                />
-                <Flame size={104} />
-              </div>
+              <Flame size={110} />
               <span
                 style={{
                   fontSize: '170px',
                   fontWeight: 700,
                   fontFamily: 'Geist Mono',
                   lineHeight: 1,
-                  marginLeft: '6px',
+                  marginLeft: '14px',
                   backgroundImage: 'linear-gradient(180deg, #f4ffb4, #c8ff00)',
                   backgroundClip: 'text',
                   WebkitBackgroundClip: 'text',
@@ -432,26 +411,11 @@ async function renderShareCard(d: CardData) {
             style={{
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
               marginTop: '30px',
               width: '100%',
             }}
           >
             <span style={{ fontSize: '28px', color: FG }}>Track your health, one tap at a time.</span>
-            <span
-              style={{
-                display: 'flex',
-                fontSize: '26px',
-                fontWeight: 700,
-                color: ACCENT,
-                border: '1px solid rgba(200,255,0,0.4)',
-                borderRadius: '999px',
-                padding: '10px 22px',
-                backgroundColor: 'rgba(200,255,0,0.06)',
-              }}
-            >
-              health-tracker-six-gilt.vercel.app
-            </span>
           </div>
         </div>
       </div>
