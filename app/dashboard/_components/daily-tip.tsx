@@ -6,15 +6,20 @@ import { getDailyStatus, type DailyStatus } from '@/lib/dashboard/daily-status'
 
 /**
  * Server component — a single contextual, motivational nudge below the cards.
- * Picks the first unmet check-in (in a friendly order) and shows a tappable
- * tip that deep-links to that tracker. Returns null once everything is logged,
- * so the CelebrationBanner takes over (the two are mutually exclusive).
+ * Picks a RANDOM unmet check-in (re-rolled on every dashboard load, since this
+ * renders per request) and shows a tappable tip that deep-links to that
+ * tracker. Returns null once everything is logged, so the CelebrationBanner
+ * takes over (the two are mutually exclusive).
+ *
+ * Why random and not a fixed priority: with a fixed order the user saw the same
+ * tip (water) for most of the day until that one goal was hit. Rotating across
+ * every still-pending check-in keeps the nudge fresh and surfaces all trackers.
  */
 
 type TipKey =
   | 'water' | 'meals' | 'workout' | 'sleep' | 'energy' | 'meditation' | 'supplements'
 
-const ORDER: TipKey[] = [
+const KEYS: TipKey[] = [
   'water', 'meals', 'workout', 'sleep', 'energy', 'meditation', 'supplements',
 ]
 
@@ -100,13 +105,16 @@ function isDone(status: DailyStatus, key: TipKey): boolean {
   }
 }
 
-function firstUnmet(status: DailyStatus): TipKey | null {
-  for (const key of ORDER) {
+function unmetKeys(status: DailyStatus): TipKey[] {
+  return KEYS.filter((key) => {
     // Supplements only count as a check-in if the user has active pills.
-    if (key === 'supplements' && status.supplements.total === 0) continue
-    if (!isDone(status, key)) return key
-  }
-  return null
+    if (key === 'supplements' && status.supplements.total === 0) return false
+    return !isDone(status, key)
+  })
+}
+
+function pickRandom<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)]
 }
 
 export async function DailyTip({
@@ -119,14 +127,14 @@ export async function DailyTip({
   const status = await getDailyStatus(userId, today)
   if (status.allDone) return null
 
-  const key = firstUnmet(status)
-  if (!key) return null
+  const pending = unmetKeys(status)
+  if (pending.length === 0) return null
 
+  // Random tracker + random phrasing, re-rolled on every dashboard load.
+  const key = pickRandom(pending)
   const tip = TIPS[key]
   const Icon = tip.icon
-  // Date-derived index → copy varies day to day but is stable within a session.
-  const dayNum = Number(today.slice(-2)) || 1
-  const text = tip.lines[dayNum % tip.lines.length]
+  const text = pickRandom(tip.lines)
 
   return (
     <Link

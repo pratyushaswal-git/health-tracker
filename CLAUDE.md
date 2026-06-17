@@ -757,6 +757,16 @@ Key win — **stop double-querying the dashboard**: every card used to run its o
 
 Build clean; `test:sw` 26/26.
 
-**Revamp roadmap R1–R6 COMPLETE.** Open follow-ups: (1) flip CSP `Report-Only` → enforce after a clean prod deploy with no violations (test PWA install + offline first); (2) backdating logs on energy/meditation/sleep/workout (deferred since Session 26).
+**Revamp roadmap R1–R6 COMPLETE.** Both prior open follow-ups dropped by the user (Session 38): CSP stays `Report-Only`, and backdating logs is shelved. No tracked follow-ups remain.
 
 ### Session 37 — wrapped 2026-06-11
+
+### Session 38 — 2026-06-11
+**Daily tip — randomize across all pending check-ins.**
+
+- [x] **`daily-tip.tsx`** — the tip used to pick the **first unmet** check-in in a fixed order (water → meals → …), so a user who hadn't hit their water goal saw the water tip for most of the day. Now it collects **all** unmet check-ins (`unmetKeys`, supplements still excluded when the user has no pills) and picks one at **random**, plus a random phrasing from that tracker's pool. Re-rolled on every dashboard load (server component renders per request). `firstUnmet` + the date-derived phrasing index removed.
+- [x] **Backlog cleanup** — per user, the two remaining follow-ups (flip CSP to enforce; backdating logs) are intentionally dropped, not deferred.
+
+Build clean.
+
+### Session 38 — wrapped 2026-06-11
