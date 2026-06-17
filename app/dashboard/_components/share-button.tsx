@@ -14,15 +14,32 @@ export function ShareButton() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // The image route is a serverless function; its first (cold) invocation can
+  // throw while the next/og WASM initialises or time out on the heavier render,
+  // then succeed once warm. Retry once transparently so the user never sees
+  // that cold-start hiccup.
+  async function fetchCardBlob(): Promise<Blob> {
+    let lastErr: unknown
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch('/api/share-card', { cache: 'no-store' })
+        if (!res.ok) throw new Error(`status ${res.status}`)
+        return await res.blob()
+      } catch (e) {
+        lastErr = e
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 600))
+      }
+    }
+    throw lastErr instanceof Error ? lastErr : new Error('Could not generate image')
+  }
+
   async function handleShare() {
     if (busy) return
     tap()
     setBusy(true)
     setError(null)
     try {
-      const res = await fetch('/api/share-card')
-      if (!res.ok) throw new Error('Could not generate image')
-      const blob = await res.blob()
+      const blob = await fetchCardBlob()
       const file = new File([blob], 'health-tracker-today.png', { type: 'image/png' })
 
       const shareData = {

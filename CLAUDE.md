@@ -788,3 +788,16 @@ The share PNG ([api/share-card/route.tsx](app/api/share-card/route.tsx)) looked 
 Build clean (34 routes); `test:sw` 26/26.
 
 ### Session 39 — wrapped 2026-06-17
+
+### Session 40 — 2026-06-17
+**Share card — fix first-attempt "something went wrong" (cold-start flakiness).**
+
+Symptom: the first share tap of a session failed ("Something went wrong"), the second always worked — the classic `next/og` serverless cold start (Satori/resvg WASM init throws, or the now-heavier render — 4 fonts + gradients — 504s before warming). Started after the Session-39 glossy redesign made the render heavier.
+
+- [x] **Transparent client retry** ([share-button.tsx](app/dashboard/_components/share-button.tsx)) — extracted `fetchCardBlob()` that fetches `/api/share-card` (`cache: 'no-store'`), and on a non-ok/throw waits 600ms and retries **once** before surfacing the error. The warm second internal attempt succeeds, so the user never sees the cold hiccup. The native-share/`AbortError` (user-cancel) path is unchanged and outside the retry.
+- [x] **`maxDuration = 60`** ([api/share-card/route.tsx](app/api/share-card/route.tsx)) — gives the cold render headroom so it doesn't 504 before warming (Hobby allows up to 60s).
+- Kept all 4 Geist fonts + the glossy design; the retry covers the residual cold-start cost (slightly longer "Preparing…" on the first share of a session).
+
+Build clean; `test:sw` 26/26.
+
+### Session 40 — wrapped 2026-06-17

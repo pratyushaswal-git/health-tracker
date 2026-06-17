@@ -9,6 +9,9 @@ import { addDays, allInDates, streakFromDates } from '@/lib/streaks'
 import { rateLimit } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
+// Give the cold render (next/og WASM init + font parsing + rasterisation)
+// headroom so the first invocation doesn't 504 before it warms up.
+export const maxDuration = 60
 
 const ACCENT = '#c8ff00'
 const BG = '#0a0a0a'
