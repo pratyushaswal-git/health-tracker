@@ -801,3 +801,12 @@ Symptom: the first share tap of a session failed ("Something went wrong"), the s
 Build clean; `test:sw` 26/26.
 
 ### Session 40 — wrapped 2026-06-17
+
+### Session 41 — 2026-06-17
+**Food library — 13 more foods seeded.**
+
+- [x] **`0013_seed_more_foods.sql`** — 13 global library foods with estimated macros (IFCT/USDA averages, typical Indian servings): Besan/Sooji Cheela, Besan/Sooji Bread Cheela, Veg Pakoda (1 plate), Corn Flakes (plain, dry — milk logged separately), Almonds/Cashews/Raisins (1 handful ~15g), Poori, Veg Burger, Gulab Jamun, Masala Dosa. Macro-only columns (micros dropped in 0010); `is_custom=false`, `created_by=null`. Verified none duplicate existing rows (library's "Oats Cheela" is distinct).
+
+**User action item:** run `0013_seed_more_foods.sql` in Supabase SQL Editor. No app deploy needed — global rows appear in meal search once run.
+
+### Session 41 — wrapped 2026-06-17
