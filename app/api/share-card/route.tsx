@@ -109,7 +109,16 @@ function Check({ size = 30 }: { size?: number }) {
   )
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Warm-up path: the dashboard fires this on load so the next/og WASM + the 4
+  // Geist fonts initialise on the lambda *before* the user taps Share. Skips
+  // auth, rate-limit and all DB work — it exists purely to absorb the cold
+  // start in the background, so the real render hits a warm instance and
+  // succeeds on the first tap. See share-button.tsx.
+  if (new URL(request.url).searchParams.get('warm') === '1') {
+    return renderWarmPixel()
+  }
+
   const user = await getUser()
   if (!user) {
     return new Response('Unauthorized', { status: 401 })
@@ -213,6 +222,37 @@ type CardData = {
   allDone: boolean
   doneCount: number
   totalChecks: number
+}
+
+// Tiny render used only by the ?warm=1 path. Touches getFonts() + getIconDataUrl()
+// so their module caches populate, and emits a real ImageResponse so the
+// Satori/resvg WASM initialises — exactly the expensive work the full card
+// render needs, but without any auth or DB round-trips.
+async function renderWarmPixel() {
+  const [icon, fonts] = await Promise.all([getIconDataUrl(), getFonts()])
+  void icon
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: '64px',
+          height: '64px',
+          display: 'flex',
+          backgroundColor: BG,
+          color: ACCENT,
+          fontFamily: 'Geist',
+        }}
+      >
+        H
+      </div>
+    ),
+    {
+      width: 64,
+      height: 64,
+      fonts: fonts.length ? fonts : undefined,
+      headers: { 'Cache-Control': 'no-store' },
+    },
+  )
 }
 
 // The card visual, parameterised (kept separate from the GET data-gathering).

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Share2, Loader2 } from 'lucide-react'
 import { tap, success } from '@/lib/haptics'
 
@@ -13,21 +13,35 @@ import { tap, success } from '@/lib/haptics'
 export function ShareButton() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const warmedRef = useRef(false)
 
-  // The image route is a serverless function; its first (cold) invocation can
-  // throw while the next/og WASM initialises or time out on the heavier render,
-  // then succeed once warm. Retry once transparently so the user never sees
-  // that cold-start hiccup.
+  // Warm the image route on mount so the next/og WASM + fonts initialise on the
+  // lambda seconds before the user taps Share. This absorbs the serverless cold
+  // start in the background, so the real render hits a warm instance and
+  // succeeds on the first tap. Fire-and-forget; failures are irrelevant here.
+  useEffect(() => {
+    if (warmedRef.current) return // guard React StrictMode double-mount
+    warmedRef.current = true
+    fetch('/api/share-card?warm=1', { cache: 'no-store' }).catch(() => {})
+  }, [])
+
+  // Safety net for the case where the warm request hit a different instance than
+  // this tap (or warming hadn't finished): the first (cold) invocation can throw
+  // while the next/og WASM initialises, then succeed once warm. Retry with
+  // increasing backoff so a later attempt lands on the now-warm instance.
   async function fetchCardBlob(): Promise<Blob> {
+    const backoffs = [700, 1600] // ms between attempts (3 attempts total)
     let lastErr: unknown
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt <= backoffs.length; attempt++) {
       try {
         const res = await fetch('/api/share-card', { cache: 'no-store' })
         if (!res.ok) throw new Error(`status ${res.status}`)
         return await res.blob()
       } catch (e) {
         lastErr = e
-        if (attempt === 0) await new Promise((r) => setTimeout(r, 600))
+        if (attempt < backoffs.length) {
+          await new Promise((r) => setTimeout(r, backoffs[attempt]))
+        }
       }
     }
     throw lastErr instanceof Error ? lastErr : new Error('Could not generate image')
