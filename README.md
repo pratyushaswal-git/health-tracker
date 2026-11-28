@@ -134,9 +134,6 @@ supabase/
 tests/                  # Vitest
 ```
 
-Day-to-day operations (testing the cron, enabling reminders, troubleshooting) are in
-[RUNBOOK.md](RUNBOOK.md). Design decisions and the build history are in [CLAUDE.md](CLAUDE.md).
-
 ## License
 
 © Pratyush. The source is public to read and learn from. It is not licensed for reuse or
