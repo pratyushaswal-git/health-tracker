@@ -1,0 +1,37 @@
+# Local Supabase stack for the automated tests (supabase start / supabase test db).
+# Production settings live in the Supabase dashboard; nothing here is deployed.
+project_id = "health-tracker"
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+
+[studio]
+enabled = false
+
+[inbucket]
+enabled = false
+
+[storage]
+enabled = false
+
+[realtime]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
