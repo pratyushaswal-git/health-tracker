@@ -1,14 +1,12 @@
--- Known bug: deleting an account publishes that user's private custom foods.
+-- Regression test: deleting an account must not publish that user's custom
+-- foods.
 --
--- foods.created_by references profiles(id) ON DELETE SET NULL, and the select
--- policy treats "created_by is null" as "shared library food". So when a user
--- deletes their account, every custom food they made gets created_by = null
--- and becomes visible to every other signed-in user.
---
--- The checks marked TODO fail today. pgTAP reports them as "not ok ... # TODO"
--- without failing the suite, so CI stays green while the bug is documented.
--- Once the fix migration is applied they pass, and pgTAP flags them as
--- unexpectedly passing: then delete the todo() line.
+-- foods.created_by references profiles(id) ON DELETE SET NULL, and before
+-- migration 0014 the select policy treated "created_by is null" as "shared
+-- library food". So when a user deleted their account, every custom food they
+-- made got created_by = null and became visible to every other signed-in user.
+-- Checks 3 and 4 failed against migrations 0001-0013 (CI, Nov 2026) and pass
+-- with 0014 applied.
 
 begin;
 select plan(5);
@@ -34,8 +32,6 @@ select is((select count(*)::int from profiles where id = tests.alice()), 0,
   'Alice''s account and profile are gone');
 
 select tests.authenticate_as(tests.bob());
-
-select todo('BUG: on delete set null turns a deleted user''s custom foods into shared foods', 2);
 
 select is((select count(*)::int from foods where name = 'Alice''s private smoothie'), 0,
   'after Alice deletes her account, Bob still cannot see her custom food');
