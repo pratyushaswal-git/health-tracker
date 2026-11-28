@@ -1,46 +1,89 @@
-# Healthtracker
+# Health Tracker
 
-Personal health & fitness tracking PWA. Solo user (Pratyush). Replaces an outgrown Notion system. Mobile-first, "Add to Home Screen" on phone.
+A mobile-first PWA for logging daily health habits: water, meals, workouts, sleep, weight, body
+measurements, energy, meditation and supplements. Sign up, answer a short onboarding wizard that works
+out your calorie, macro and water targets, then log each check-in in one to three taps. It installs to
+the home screen on iOS and Android and keeps working offline.
 
-> **Project context lives in [CLAUDE.md](./CLAUDE.md)** — daily targets, design tokens, schema spec, session log. Read that first if you're picking the project back up after a break.
+**Live:** https://health-tracker-six-gilt.vercel.app
+
+[![Tests](https://github.com/pratyushaswal-git/health-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/pratyushaswal-git/health-tracker/actions/workflows/tests.yml)
 
 ---
+
+## Features
+
+- **Onboarding wizard:** five steps (about you, body, activity, goal, review). It calculates BMR with
+  Mifflin-St Jeor, then TDEE and your daily targets. You can rerun it later from the profile.
+- **Dashboard:** today's progress across every tracker, a streak badge, a daily tip and a celebration when
+  everything is done. Each card streams in on its own (Suspense), so the fast ones show first.
+- **Trackers:** water (tap a glass), meals (search the shared food library, your own custom foods or the
+  USDA FoodData Central API; favourites; macros copied onto the meal so later food edits don't rewrite
+  history), workouts, sleep, weight with a trend chart, measurements, energy, a meditation timer, and a
+  daily supplement checklist.
+- **Analytics:** weekly and monthly trends and insights (Recharts, loaded on demand).
+- **Offline first:** a service worker caches the app shell and pages, and logs made offline are queued
+  in IndexedDB and synced when the connection returns.
+- **Reminders:** opt-in Web Push. A Vercel cron runs daily and nudges only the users who haven't
+  finished their check-ins.
+- **Share card:** a generated 1080×1350 PNG of today's progress and streak (`next/og`).
+- **Your data:** export everything as JSON, clear all your logs, change email, reset your password.
 
 ## Tech stack
 
-| Layer        | Tool                                        |
-| ------------ | ------------------------------------------- |
-| Framework    | Next.js 16 (App Router) + TypeScript        |
-| Styling      | Tailwind CSS v4, dark theme                 |
-| Auth + DB    | Supabase (free tier)                        |
-| Charting     | Recharts                                    |
-| Icons        | lucide-react                                |
-| Package mgr  | npm                                         |
-| Deploy       | Vercel (free tier) — currently unblocked locally, deploy deferred |
-| Hosting repo | https://github.com/pratyushaswal-git/health-tracker (private) |
+| | |
+|---|---|
+| Framework | Next.js 16 (App Router, server components and server actions), React 19, TypeScript |
+| Styling | Tailwind CSS v4, dark theme |
+| Database and auth | Supabase: Postgres with row level security on every table, email and password auth |
+| Charts and icons | Recharts, lucide-react |
+| Offline and push | Hand-written service worker (`public/sw.js`), `idb`, `web-push` |
+| Hosting | Vercel (Mumbai region) and Supabase (`ap-south-1`) |
 
----
+## Security and tests
 
-## Run locally (after a fresh clone)
+Every table is protected by row level security, so each user can only reach their own rows. This
+is tested, not assumed:
 
-### 1. Install dependencies
+- **191 pgTAP checks** in [`supabase/tests/`](supabase/tests/), run by `supabase test db`. They cover every
+  table in `public`. Signed-in users can't read, write, take over or delete each other's rows, a visitor
+  with no session sees nothing, and every check is paired with a positive control so it can't pass by
+  rejecting everything. Guard rails fail the suite if a future table ships without RLS and a policy, a view
+  can read past RLS, or a new per-user table isn't covered.
+- **Vitest** ([`tests/`](tests/)): the reminders cron rejects requests without the right `CRON_SECRET`, and
+  the service-role client (which bypasses RLS) can only be imported by that cron route.
+- **GitHub Actions** runs both on every push and pull request, against a throwaway local Supabase
+  with every migration applied.
+
+The suite found a real bug: deleting an account made that user's custom foods visible to everyone.
+It is fixed by migration `0014` and is now a regression test. See
+[`supabase/tests/README.md`](supabase/tests/README.md).
+
+## Run it locally
+
+You need Node 20+ and a Supabase project (the free tier is enough).
 
 ```bash
 npm install
 ```
 
-### 2. Create `.env.local`
-
-Copy `.env.example` to `.env.local` and fill in:
+Create `.env.local` in the project root (it is gitignored):
 
 ```bash
-NEXT_PUBLIC_SUPABASE_URL=https://prdkdbzajakobyoqbasm.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_<...>
+NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable key>
+
+# Optional
+USDA_API_KEY=<FoodData Central key>           # food search beyond the built-in library
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=<vapid public>   # push reminders
+VAPID_PRIVATE_KEY=<vapid private>
+VAPID_SUBJECT=mailto:<you@example.com>
+SUPABASE_SERVICE_ROLE_KEY=<service role key>  # only the reminders cron uses it
+CRON_SECRET=<random string>                   # the cron route refuses requests without it
 ```
 
-The publishable key (anon key) is in **Supabase Dashboard → Project Settings → API**. Don't commit `.env.local` — it's gitignored.
-
-### 3. Run the dev server
+The URL and publishable key are in Supabase under Project Settings → API. Then set up the database
+(below) and run:
 
 ```bash
 npm run dev
@@ -48,140 +91,53 @@ npm run dev
 
 Open http://localhost:3000.
 
-### 4. Other useful commands
+### Database
+
+The schema lives in [`supabase/migrations/`](supabase/migrations/) (`0001` to `0014`). On a fresh project,
+run them in order in the Supabase SQL Editor, or use `supabase db push` with the Supabase CLI. Migrations
+`0002`, `0005`, `0011` and `0013` seed the shared food library. Signing up creates a profile row through
+the `handle_new_user` trigger.
+
+## Commands
 
 ```bash
-npm run build       # production build (verifies TS + builds)
-npm run start       # serve the production build
-npm run lint        # ESLint
+npm run dev        # dev server
+npm run build      # production build (type-checks)
+npm run lint       # ESLint
+npm test           # Vitest
+npm run test:sw    # service worker behaviour test (offline caching)
+supabase start && supabase test db   # RLS tests (needs Docker and the Supabase CLI)
 ```
 
----
-
-## Database setup (one-time, fresh Supabase project)
-
-Migrations live in [`supabase/migrations/`](./supabase/migrations/). Run them in order via **Supabase Dashboard → SQL Editor → New query**, paste, Run.
-
-| Order | File                          | Purpose                                                                |
-| ----- | ----------------------------- | ---------------------------------------------------------------------- |
-| 1     | `0001_initial_schema.sql`     | 8 tables, `daily_summaries` view, RLS policies, signup trigger         |
-| 2     | `0002_seed_foods.sql`         | 15 starter foods (Pratyush's supplements + common Indian items)        |
-
-After running migration 1, a row is auto-created in `profiles` whenever a user signs up via Supabase Auth.
-
-### Auth provider settings
-
-In **Supabase Dashboard → Authentication → Providers → Email**:
-- **Confirm email**: optional. Off = instant signup; On = email-link verification required.
-
-In **Authentication → URL Configuration** (only matters once deployed):
-- **Site URL**: production URL (e.g. `https://healthtracker.vercel.app`)
-- **Redirect URLs**: include `http://localhost:3000/**` and your production URL
-
----
-
-## Project structure
+## Project layout
 
 ```
-healthtracker/
-├── app/
-│   ├── (auth)/                    # route group (no /auth in URL)
-│   │   ├── actions.ts             # login, signup, signout server actions
-│   │   ├── login/page.tsx
-│   │   └── signup/page.tsx
-│   ├── dashboard/
-│   │   ├── page.tsx               # 6-card grid, links to per-tracker pages
-│   │   ├── water/                 # 16-tap water tracker
-│   │   │   ├── page.tsx
-│   │   │   ├── water-grid.tsx     # client component (optimistic updates)
-│   │   │   └── actions.ts         # setGlasses
-│   │   └── meals/
-│   │       ├── page.tsx           # totals + macro bars + list
-│   │       ├── add-meal-form.tsx  # client form
-│   │       └── actions.ts         # addMeal, deleteMeal
-│   ├── globals.css                # dark theme tokens (#0a0a0a / #c8ff00 / #f0f0f0)
-│   ├── layout.tsx
-│   └── page.tsx                   # / → redirects to /dashboard
-├── lib/
-│   ├── date.ts                    # IST date helper
-│   └── supabase/
-│       ├── client.ts              # browser client
-│       ├── middleware.ts          # session refresh helper (used by proxy.ts)
-│       └── server.ts              # server component / action client
-├── proxy.ts                       # Next.js 16 — session refresh + route protection
-├── supabase/migrations/           # SQL migrations (run in order via SQL Editor)
-└── CLAUDE.md                      # design + scope spec, session log
+app/
+├── (marketing)/        # landing page, privacy, terms
+├── (auth)/             # login, signup, forgot and reset password
+├── onboarding/         # the five-step targets wizard
+├── dashboard/          # home plus one folder per tracker, analytics, profile
+└── api/
+    ├── cron/reminders/ # daily push reminders (Vercel cron, service role)
+    ├── export/         # JSON export of your data
+    └── share-card/     # progress PNG
+lib/
+├── supabase/           # browser, server, session and service-role clients
+├── offline/            # IndexedDB queue and sync
+├── push/               # Web Push sender
+└── calculations.ts, streaks.ts, date.ts, ...
+middleware.ts           # refreshes the Supabase session and protects routes
+public/sw.js            # service worker
+supabase/
+├── migrations/         # SQL schema, policies and seed foods
+└── tests/              # pgTAP RLS tests
+tests/                  # Vitest
 ```
 
-### Key conventions
-
-- **Server components by default**; `'use client'` only for interactivity.
-- **Server actions** (`'use server'`) for all mutations. Form submission via `<form action={action}>`.
-- **Dates** — always compute "today" via `todayIST()` in [`lib/date.ts`](./lib/date.ts). Don't rely on server UTC.
-- **Macros denormalised** at insert time on `meals` rows so historical edits to a food row don't retroactively rewrite logged kcal.
-- **RLS is on** for all user tables. Each user only sees their own rows. Foods with `created_by IS NULL` are shared globally.
-
----
-
-## Features status
-
-| Feature                     | Status   |
-| --------------------------- | -------- |
-| Auth (email + password)     | ✅ done  |
-| Dashboard (6-card grid)     | ✅ done — water, calories, workout, sleep, weight wired to live data |
-| Water tracker               | ✅ done  |
-| Meal logging                | ✅ done — uses seeded foods list |
-| USDA food search            | ⏳ deferred |
-| Workout logging             | ⏳ todo  |
-| Sleep / weight / measurements logging | ⏳ todo  |
-| Analytics / charts          | ⏳ todo  |
-| PWA manifest + offline      | ⏳ todo  |
-| Vercel deploy               | 🚧 build succeeds, runtime returns 404 — likely Next 16 `proxy.ts` not yet supported by Vercel adapter. May need to pin `next@15` and revert `proxy.ts` → `middleware.ts`. |
-
----
-
-## Common tasks
-
-### Add a new food manually
-
-Either insert via Supabase SQL Editor:
-
-```sql
-insert into foods (name, brand, serving_size_g, serving_description,
-                   calories, protein_g, carbs_g, fat_g, fiber_g,
-                   is_custom, created_by)
-values ('Your food', null, 100, '1 serving', 200, 10, 20, 5, 2, false, null);
-```
-
-Or build a UI for it (todo).
-
-### Reset water for today
-
-```sql
-delete from water_logs
-where user_id = auth.uid() and date = current_date;  -- run as your user, not postgres
-```
-
-Or just tap glass #1 then untap it in the UI.
-
-### Inspect today's totals
-
-```sql
-select * from daily_summaries
-where user_id = auth.uid() and date = current_date;
-```
-
----
-
-## Troubleshooting
-
-- **Dev server died, localhost:3000 not responding** — `npm run dev` again. If port is held, `taskkill //F //IM node.exe` (Windows) and retry.
-- **Sign in works but dashboard shows no name** — the `profiles` row trigger didn't fire. Check the `handle_new_user` trigger exists in Supabase → Database → Functions.
-- **Add Meal dropdown is empty** — run `0002_seed_foods.sql` in the SQL Editor.
-- **Day rollover wrong** — IST is hardcoded in `lib/date.ts`. If you travel, update the timezone.
-
----
+Day-to-day operations (testing the cron, enabling reminders, troubleshooting) are in
+[RUNBOOK.md](RUNBOOK.md). Design decisions and the build history are in [CLAUDE.md](CLAUDE.md).
 
 ## License
 
-Personal use only. Not licensed for redistribution.
+© Pratyush. The source is public to read and learn from. It is not licensed for reuse or
+redistribution.
