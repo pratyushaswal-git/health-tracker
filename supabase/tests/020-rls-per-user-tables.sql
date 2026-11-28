@@ -197,7 +197,7 @@ $$;
 -- Run
 -- ---------------------------------------------------------------------------
 select results_eq(
-  $$ select c.table_name::text from information_schema.columns c
+  $$ select c.table_name::text collate "default" from information_schema.columns c
      join pg_tables t on t.schemaname = c.table_schema and t.tablename = c.table_name
      where c.table_schema = 'public' and c.column_name = 'user_id'
      order by 1 $$,
