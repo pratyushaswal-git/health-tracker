@@ -134,6 +134,10 @@ supabase/
 tests/                  # Vitest
 ```
 
+## Author
+
+Built by [Pratyush](https://pratyushbuilds.com/engineering), a software engineer in Hyderabad, India.
+
 ## License
 
 © Pratyush. The source is public to read and learn from. It is not licensed for reuse or
